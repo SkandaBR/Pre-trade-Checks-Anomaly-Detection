@@ -1,6 +1,6 @@
 # JEV_THEORY_AND_PRACTICE.md — Theory and Practice of TypeSafe Jev (`Noul`, `Choice`, `Score`)
 
-> **Scope Reminder:** In this repository, only **Investment Time Horizon (`SUIT-01`)** under the **Suitability** package is currently implemented as a deterministic rule. Other Suitability checks, **Regulatory**, and **Operations** are planned future extensions.
+> **Note:** Only `SUIT-01` (Time Horizon) is active today—see [VISION](VISION) for the full 3-package roadmap.
 
 ---
 

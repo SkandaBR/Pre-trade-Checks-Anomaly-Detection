@@ -2,7 +2,7 @@
 
 A concise, end-to-end analyst playbook covering all three tabs in sequence.
 
-> **Scope Reminder:** Only **Investment Time Horizon (`SUIT-01`)** under the **Suitability** package is active today. Other Suitability checks, **Regulatory**, and **Operations** are planned extensions. *(In `src/data/mock_cases.py`, `CASE-004` and `CASE-005` illustrate future Regulatory/Operations scenarios.)*
+> **Tip:** Only `SUIT-01` runs live right now (`CASE-004`/`005` preview future `Regulatory`/`Operations` checks). For theory behind the scores, see [JEV_THEORY_AND_PRACTICE](JEV_THEORY_AND_PRACTICE).
 
 ---
 

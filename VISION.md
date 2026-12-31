@@ -8,7 +8,7 @@
 
 In Wealth Management Division brokerage workflows, every staged order passes through three deterministic pre-trade control packages prior to Order Management System (OMS) routing. Each package operates over structured data from the Product Master, CRM/KYC Profile, Account Ledger, and Restricted Lists.
 
-> **Current Implementation Scope:** This repository currently implements only the **Investment Time Horizon (`SUIT-01`)** check inside the **Suitability Package**. The remaining Suitability checks, along with the **Regulatory** and **Operations** packages below, represent the full target brokerage architecture to be introduced incrementally in future iterations.
+> **Current Implementation Scope:** Today, only **`SUIT-01` (Time Horizon)** runs in code; see [PLAN](PLAN) for rollout details and [Analyst_steps](Analyst_steps) for the UI workflow.
 
 | Rule Package | Implementation Status | Primary Mandate | Representative Checks |
 | :--- | :---: | :--- | :--- |

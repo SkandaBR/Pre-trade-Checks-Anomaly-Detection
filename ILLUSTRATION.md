@@ -2,7 +2,7 @@
 
 This walkthrough demonstrates how deterministic Wealth Management Division pre-trade controls and the **TypeSafe Jev System-One** shadow-audit layer work together on the **first implemented pre-trade check**: **Mutual Fund Investment Time Horizon Validation (`SUIT-01`)** inside the **Suitability Package**.
 
-> **Scope Note:** *Time Horizon* is strictly one check within the **Suitability** package. Additional Suitability checks, as well as the **Regulatory** and **Operations** packages, will be introduced in later iterations. *(Note: `ORD-HF-1001`..`1003` below are conceptual walkthroughs corresponding to `CASE-001`..`CASE-003` in `src/data/mock_cases.py`, where `CASE-003` uses a `2.5`-year client horizon instead of `3` years.)*
+> **Scope:** Walks through `SUIT-01` (the single active rule today; see [VISION](VISION) for planned packages). *(`ORD-HF-1001`..`1003` map to `CASE-001`..`003` in `src/data/mock_cases.py`, where `CASE-003` uses `2.5` yrs.)*
 
 ```text
 Rule: client_investment_horizon_years < product_recommended_horizon_years
