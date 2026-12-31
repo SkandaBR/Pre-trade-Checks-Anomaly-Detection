@@ -1,7 +1,7 @@
 """Stage 2: TypeSafe Jev System-One shadow-audit gate for brokerage pre-trade checks.
 
 Inspects ``GREEN`` (and ``AMBER``) orders against unstructured context (Fund Fact Sheets,
-IPS summaries, term sheets, advisor notes) to detect silent false-``GREEN`` breaches across
+Client Mandate summaries, term sheets, advisor notes) to detect silent false-``GREEN`` breaches across
 the **Suitability**, **Regulatory**, and **Operations** packages.
 
 Short-circuits on deterministic ``RED`` orders because the pre-trade engine already
@@ -586,7 +586,7 @@ class PreTradeJevAuditor:
             system_prompt = (
                 "You are a TypeSafe Jev System-One semantic reconciliation gate for "
                 "brokerage pre-trade controls. Compare the structured fields against "
-                "the unstructured context (IPS, product memo/fact sheet, advisor note) "
+                "the unstructured context (Client Mandate, product memo/fact sheet, advisor note) "
                 "and detect silent false-GREEN misses. Respond with ONLY valid JSON "
                 "matching this exact schema:\n"
                 "{\n"
@@ -711,7 +711,7 @@ class PreTradeJevAuditor:
                 "silent_miss_suspected": {
                     "type": "noul",
                     "prompt": (
-                        "Does the unstructured context (IPS, product memo, advisor note) "
+                        "Does the unstructured context (Client Mandate, product memo, advisor note) "
                         "contradict the structured GREEN/AMBER pre-trade fields in a way "
                         "that indicates a silent false-GREEN control miss?"
                     ),
@@ -830,7 +830,7 @@ class PreTradeJevAuditor:
                 f"is_restricted_issuer={order.is_restricted_issuer}"
             )
             evidence = (
-                "IPS / advisor note reveals restricted cross-border relocation or "
+                "Client Mandate / advisor note reveals restricted cross-border relocation or "
                 "prohibited fossil-fuel/thermal-coal underlying exposure"
             )
         elif reason == MissReasonEnum.SPLIT_ORDER_STRUCTURING:

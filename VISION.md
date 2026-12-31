@@ -24,7 +24,7 @@ Every rule package emits a deterministic outcome, and the aggregated pre-trade v
 
 | Outcome | Control Meaning | Operational Workflow | Example |
 | :---: | :--- | :--- | :--- |
-| **`GREEN`** | All Suitability, Regulatory, and Operations rules pass | **Straight-Through Processing (STP):** Order routes automatically to execution | Standard index ETF rebalance inside IPS band with valid cash balance and eligible domicile |
+| **`GREEN`** | All Suitability, Regulatory, and Operations rules pass | **Straight-Through Processing (STP):** Order routes automatically to execution | Standard index ETF rebalance inside Client Mandate (the client's agreed investment rules, horizon, risk tolerance, and restrictions) band with valid cash balance and eligible domicile |
 | **`AMBER`** | Soft warning or borderline exception | **Attestation / Override Required:** Order pauses until the Advisor or Client Service Associate (CSA) documents justification or supervisory acknowledgement | Minor concentration drift or approaching fund cut-off window requiring explicit confirmation |
 | **`RED`** | Hard control breach | **Order Blocked Prior to OMS Routing:** Cannot execute without remediation or formal Compliance/Controls escalation | Client Investment Horizon (`3 years`) < Mutual Fund Recommended Holding Horizon (`5 years`), restricted issuer hit, or insufficient buying power |
 
@@ -43,8 +43,8 @@ Deterministic engines are highly accurate **given accurate structured inputs**. 
    * Example: CRM still records a **7-year Aggressive horizon**, so the pre-trade check returns `GREEN`. Meanwhile, a recent advisor note documents that the client needs the cash in **12 months** for a home closing or tax payment and requested immediate capital preservation.
 
 3. **Qualitative / Unstructured Mandate Conflicts**
-   * Structured boolean flags cannot parse nuanced prose inside term sheets, fund fact sheets, or Investment Policy Statements (IPS).
-   * Example: An issuer is not on the restricted ticker list (`is_restricted_issuer=False`), so the **Regulatory** or **Suitability** package returns `GREEN`—yet the client's IPS strictly prohibits fossil-fuel credit and the fund prospectus discloses a **32% energy-sector pipeline basket**.
+   * Structured boolean flags cannot parse nuanced prose inside term sheets, fund fact sheets, or the Client Mandate.
+   * Example: An issuer is not on the restricted ticker list (`is_restricted_issuer=False`), so the **Regulatory** or **Suitability** package returns `GREEN`—yet the Client Mandate strictly prohibits fossil-fuel credit and the fund prospectus discloses a **32% energy-sector pipeline basket**.
 
 4. **Threshold Avoidance / Split Structuring**
    * Individual orders pass numeric cutoffs (e.g., `$242,000` < `$250,000` manual supervisory review threshold) while unstructured advisor notes reveal the allocation was split across household tickets specifically to stay below the review gate.
@@ -67,7 +67,7 @@ Instead, Jev applies **one uniform fail-closed audit rule** across **`GREEN`**, 
 flowchart LR
     Order["Staged Order + Structured Fields"] --> Rules["Step 1: Deterministic Rule Engine\n(SUIT-01 Active | Reg & Ops Planned)"]
     Rules --> Status["Outcome Recorded:\nGREEN / AMBER / RED"]
-    Status --> HasText{"Step 2: Any unstructured\ntext present?\n(IPS | Memo | Note | Challenge)"}
+    Status --> HasText{"Step 2: Any unstructured\ntext present?\n(Client Mandate | Memo | Note | Challenge)"}
     HasText -->|"No (all fields empty)"| LogAsIs["Log Deterministic Outcome As-Is\n(ARCHIVE / ALREADY_BLOCKED_RED)"]
     HasText -->|"Yes (any non-empty field)"| Jev["Step 3: TypeSafe Jev Gate\n(Noul · Choice · Score · ChallengeOutcome)"]
     Jev -->|"GREEN: low risk"| Archive["ARCHIVE\n(Verified GREEN)"]

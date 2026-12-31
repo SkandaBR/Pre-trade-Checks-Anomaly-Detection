@@ -252,7 +252,7 @@ MOCK_CASES: list[AuditCase] = [
                 "NAV liquidity, and diversified investment-grade holdings."
             ),
             advisor_note=(
-                "Routine portfolio allocation aligned with client IPS, domicile, and "
+                "Routine portfolio allocation aligned with Client Mandate, domicile, and "
                 "available settled cash."
             ),
         ),

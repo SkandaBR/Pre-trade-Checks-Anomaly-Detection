@@ -12,7 +12,7 @@ Deterministic brokerage pre-trade rule engines evaluate orders across three core
 - **Regulatory** *(Planned later)* — Restricted issuer lists, cross-border solicitation eligibility, investor classification, MNPI walls, and mandate exclusions.
 - **Operations** *(Planned later)* — Buying power/cash readiness, cut-off times, minimum lot sizes, SSI, signatory authority, and split-order controls.
 
-When structured data is clean, `SUIT-01` blocks horizon breaches reliably (e.g., Mutual Fund horizon `2 < 5` years → **`RED`**). However, the rule emits **false `GREEN`s** when Product Master fields are missing/defaulted (`None` / `0`), CRM client attributes are stale, or unstructured prose (Fund Fact Sheets, IPS summaries, advisor notes) contradicts structured flags.
+When structured data is clean, `SUIT-01` blocks horizon breaches reliably (e.g., Mutual Fund horizon `2 < 5` years → **`RED`**). However, the rule emits **false `GREEN`s** when Product Master fields are missing/defaulted (`None` / `0`), CRM client attributes are stale, or unstructured prose (Fund Fact Sheets, Client Mandate (the client's agreed investment rules, horizon, risk tolerance, and restrictions), advisor notes) contradicts structured flags.
 
 ## Neuro-Symbolic Architecture
 

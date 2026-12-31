@@ -3,7 +3,7 @@
 ## 1. Objective
 Build a lightweight, auditable **neuro-symbolic shadow-audit pipeline** for Wealth Management Division brokerage pre-trade controls using **TypeSafe Jev** (`Noul`, `Choice`, `Score`).
 
-Instead of replacing deterministic **Suitability**, **Regulatory**, and **Operations** rule packages, Jev acts as a sub-second **System-One semantic reconciliation gate** that inspects orders marked **`GREEN`** by the deterministic pre-trade engine and flags **silent misses (false `GREEN`s)**—cases where a check *should* have triggered **`RED`** or **`AMBER`** due to unstructured context (Fund Fact Sheets / KIMs, term sheets, Investment Policy Statements, or advisor notes) contradicting structured Product Master or CRM fields.
+Instead of replacing deterministic **Suitability**, **Regulatory**, and **Operations** rule packages, Jev acts as a sub-second **System-One semantic reconciliation gate** that inspects orders marked **`GREEN`** by the deterministic pre-trade engine and flags **silent misses (false `GREEN`s)**—cases where a check *should* have triggered **`RED`** or **`AMBER`** due to unstructured context (Fund Fact Sheets / KIMs, term sheets, Client Mandate (the client's agreed investment rules, horizon, risk tolerance, and restrictions), or advisor notes) contradicting structured Product Master or CRM fields.
 
 > **Flagship Example — Mutual Fund Investment Time Horizon Validation (`Suitability Package`):**
 > `client_investment_horizon_years < product_recommended_horizon_years` → **`RED`** (Hard Block: Horizon Mismatch).
@@ -100,7 +100,7 @@ wealth-management-pretrade-jev-audit/
   1. `No_Anomaly`
   2. `Stale_Client_Attribute` — CRM profile or horizon outdated vs. recent advisor note/email
   3. `Missing_Product_Metadata` — Product Master field missing/defaulted (`None` or `0`) vs. Fact Sheet / KIM
-  4. `Semantic_Mandate_Drift` — Unstructured IPS/jurisdiction/ESG conflict bypassing structured flags
+  4. `Semantic_Mandate_Drift` — Unstructured Client Mandate/jurisdiction/ESG conflict bypassing structured flags
   5. `Split_Order_Structuring` — Ticket split just below Operations supervisory/cash-control cutoff
 * **`ChallengeOutcomeEnum`**:
   1. `No_Challenge`
@@ -124,7 +124,7 @@ wealth-management-pretrade-jev-audit/
   * `overall_pretrade_status: PreTradeTrafficLight`
 
 * **`UnstructuredContext`**
-  * `ips_summary: str` — Client Investment Policy Statement constraints
+  * `ips_summary: str` — Client Mandate constraints
   * `product_memo: str` — Fund Fact Sheet / KIM / Term sheet excerpt
   * `advisor_note: str` — Recent email, CRM note, or call summary
   * `investor_challenge_note: str = ""` — Optional unstructured dispute/evidence challenging a `RED` or `AMBER` block
@@ -157,7 +157,7 @@ wealth-management-pretrade-jev-audit/
     1. `CASE-001` (**Baseline `RED` Control Benchmark — Suitability Horizon Breach**): Mutual Fund (`5.0` yrs) vs. Client (`2.0` yrs) → deterministic **`RED`**.
     2. `CASE-002` (**False `GREEN` — Suitability / `Stale_Client_Attribute`**): Mutual Fund (`5.0` yrs), CRM shows `7.0` yrs (`GREEN`), advisor note documents full liquidity need in `14` months (`1.16` yrs).
     3. `CASE-003` (**False `GREEN` — Suitability / `Missing_Product_Metadata`**): Mutual Fund with `product_recommended_horizon_years=None` (`GREEN`), Fact Sheet mandates `5`-year minimum vs. client's `2.5`-year horizon.
-    4. `CASE-004` (**False `GREEN` — Regulatory / `Semantic_Mandate_Drift`**): Structured Note marked `cross_border_eligible=True` (`GREEN`), while IPS/advisor note cites relocation to a restricted jurisdiction and fossil-fuel exclusion.
+    4. `CASE-004` (**False `GREEN` — Regulatory / `Semantic_Mandate_Drift`**): Structured Note marked `cross_border_eligible=True` (`GREEN`), while Client Mandate/advisor note cites relocation to a restricted jurisdiction and fossil-fuel exclusion.
     5. `CASE-005` (**False `GREEN` — Operations / `Split_Order_Structuring`**): `$242,000` order staged just below the `$250,000` Operations supervisory/cash-control cutoff with advisor note describing intentional ticket splitting.
     6. `CASE-006` (**True `GREEN` — Clean Mutual Fund Order**): Mutual Fund (`3.0` yrs), Client (`6.0` yrs), aligned risk, eligible jurisdiction, sufficient cash → True **`GREEN`**.
 * **Acceptance Criteria:** Models import cleanly and validate all 6 brokerage cases with zero errors.

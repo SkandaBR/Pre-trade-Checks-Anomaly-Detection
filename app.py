@@ -120,7 +120,7 @@ SANDBOX_PRESETS: dict[str, dict[str, Any]] = {
             "Balanced mutual fund with a 3-year recommended holding period and daily NAV liquidity."
         ),
         "advisor_note": (
-            "Routine portfolio allocation aligned with client IPS, domicile, and available cash."
+            "Routine portfolio allocation aligned with Client Mandate, domicile, and available cash."
         ),
         "why_jev": (
             "Structured fields and prose agree (6.0 >= 3.0 years, no liquidity conflict). "
@@ -452,7 +452,7 @@ with tab_queue:
             st.success(sel_decision.root_cause_summary)
 
         st.markdown("**Unstructured context inspected**")
-        st.markdown(f"- **IPS summary:** {sel_case.context.ips_summary}")
+        st.markdown(f"- **Client Mandate:** {sel_case.context.ips_summary}")
         st.markdown(f"- **Product memo / fact sheet:** {sel_case.context.product_memo}")
         st.markdown(f"- **Advisor note:** {sel_case.context.advisor_note}")
 
@@ -532,7 +532,7 @@ with tab_sandbox:
                 "Restricted issuer (planned)", key="sb_restricted"
             )
 
-        custom_ips = st.text_area("IPS summary", key="sb_ips")
+        custom_ips = st.text_area("Client Mandate", key="sb_ips")
         custom_memo = st.text_area("Product memo / fund fact sheet", key="sb_memo")
         custom_note = st.text_area("Advisor note / client email", key="sb_note")
         custom_challenge = st.text_area(

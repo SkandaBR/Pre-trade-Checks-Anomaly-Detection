@@ -10,7 +10,7 @@ Modern AI applications typically fall into one of two extremes:
 
 | Paradigm | Strength | Weakness in Regulated Pre-Trade Controls |
 | :--- | :--- | :--- |
-| **Deterministic Rule Engines** | Exact, auditable, fast (`2 < 5 → RED`) | Blind to unstructured prose (emails, fact sheets, IPS) and breaks silently on missing/stale data |
+| **Deterministic Rule Engines** | Exact, auditable, fast (`2 < 5 → RED`) | Blind to unstructured prose (emails, fact sheets, Client Mandate (the client's agreed investment rules, horizon, risk tolerance, and restrictions)) and breaks silently on missing/stale data |
 | **Generative LLMs ("System-Two")** | Reads messy prose fluently | Outputs free-form text requiring fragile parsing, higher latency, and harder threshold calibration |
 | **Tabular ML (e.g., LightGBM)** | Finds statistical patterns across historical orders & households | Cannot enforce exact statutory rules or read unstructured documents directly |
 | **TypeSafe Jev ("System-One")** | **Reads unstructured context and emits strict, calibrated typed primitives** (`Noul`, `Choice`, `Score`) | Not meant to replace deterministic rule math or execute overrides autonomously |
