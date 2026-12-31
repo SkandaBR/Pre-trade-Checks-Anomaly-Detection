@@ -1,0 +1,184 @@
+# PLAN.md — WealthManagementDivision Pre-Trade Silent-Miss Anomaly Detector (`wealth-management-pretrade-jev-audit`)
+
+## 1. Objective
+Build a lightweight, auditable **neuro-symbolic shadow-audit pipeline** for Wealth Management Division brokerage pre-trade controls using **TypeSafe Jev** (`Noul`, `Choice`, `Score`).
+
+Instead of replacing deterministic **Suitability**, **Regulatory**, and **Operations** rule packages, Jev acts as a sub-second **System-One semantic reconciliation gate** that inspects orders marked **`GREEN`** by the deterministic pre-trade engine and flags **silent misses (false `GREEN`s)**—cases where a check *should* have triggered **`RED`** or **`AMBER`** due to unstructured context (Fund Fact Sheets / KIMs, term sheets, Investment Policy Statements, or advisor notes) contradicting structured Product Master or CRM fields.
+
+> **Flagship Example — Mutual Fund Investment Time Horizon Validation (`Suitability Package`):**
+> `client_investment_horizon_years < product_recommended_horizon_years` → **`RED`** (Hard Block: Horizon Mismatch).
+> When structured data is accurate (e.g., `2 < 5`), the deterministic engine blocks the order cleanly and Jev is not needed. When CRM is stale (`7 >= 5` despite a 14-month withdrawal note) or Product Master metadata is missing (`None`/`0`), the engine emits a **false `GREEN`**—which Jev catches and escalates to Controls.
+
+See [VISION.md](VISION.md) for the domain architecture and [ILLUSTRATION.md](ILLUSTRATION.md) for step-by-step horizon validation walkthroughs.
+
+---
+
+## 2. Core Architecture & Control Flow
+
+```text
+[Staged Brokerage Order] + [Structured Data: Product Master / CRM / Ledger]
+                                     │
+                                     ▼
+        ┌─────────────────────────────────────────────────────────┐
+        │  Stage 1: Deterministic Brokerage Pre-Trade Packages    │
+        │  • Suitability: [ACTIVE] SUIT-01 Time Horizon           │
+        │                 (other Suitability checks planned)      │
+        │  • Regulatory:  [PLANNED] stubbed as GREEN              │
+        │  • Operations:  [PLANNED] stubbed as GREEN              │
+        └────────────────────────────┬────────────────────────────┘
+                                     │
+              ┌──────────────────────┼──────────────────────┐
+              ▼                      ▼                      ▼
+            [RED]                 [AMBER]                [GREEN]
+    Hard Control Breach     Advisor/CSA Override    STP Execution +
+    (Blocked Pre-OMS)         (Attestation Req.)    Shadow-Audit Copy
+                                                            │
+                                                            ▼
+        ┌─────────────────────────────────────────────────────────┐
+        │  Stage 2: TypeSafe Jev System-One Gate (`JevAuditor`)   │
+        │  + [Unstructured Context: Fact Sheet / IPS / Notes]     │
+        │  • Noul:   silent_miss_suspected (bool + probability)   │
+        │  • Choice: missed_package (Suitability/Reg/Ops/None)    │
+        │  • Choice: probable_miss_reason (5-class enum)          │
+        │  • Score:  severity_rank (0.0 – 1.0)                    │
+        └────────────────────────────┬────────────────────────────┘
+                                     │
+                    ┌────────────────┴────────────────┐
+                    ▼                                 ▼
+     [P(miss) < 0.25 & Score < 0.60]   [P(miss) >= 0.25 OR Score >= 0.60]
+                    │                                 │
+                    ▼                                 ▼
+             Action: ARCHIVE              Action: ESCALATE_TO_CONTROLS
+             (Verified GREEN)             • Attach Package + Root-Cause Brief
+                                          • Log Threshold & Audit Snapshot
+```
+
+### Design Principles (WealthManagementDivision Controls & MRM Alignment)
+* **Fail-Closed Control Gate:** Jev never approves or overrides a trade; it only flags **`GREEN`** orders that require human/supervisory Controls review.
+* **Tunable Risk Cutoffs in Code:** Compliance and Risk teams adjust `miss_prob_cutoff` (default `0.25`) and `severity_cutoff` (default `0.60`) via configuration without changing prompts or retraining.
+* **Deterministic + Semantic Separation:** Numeric limits, horizon comparisons, and statutory flags stay in pure Python (`deterministic_rules.py`); unstructured contradiction detection stays in typed Jev primitives (`jev_auditor.py`).
+* **Zero-Key Offline Parity & OpenRouter Support:** Runs end-to-end in `JEV_MODE=mock` with calibrated semantic heuristics, defaults to `openrouter` in `app.py` when `OPENROUTER_API_KEY` is configured in `.env`, and switches cleanly to `JEV_MODE=live` when `TYPESAFE_API_KEY` is configured.
+
+---
+
+## 3. Repository Structure
+
+```text
+wealth-management-pretrade-jev-audit/
+├── PLAN.md                      # Architecture, milestones, and acceptance criteria
+├── VISION.md                    # Real-world Wealth Management Division brokerage pre-trade control vision
+├── ILLUSTRATION.md              # Step-by-step Mutual Fund Horizon walkthroughs
+├── Analyst_steps.md             # Concise step-by-step analyst playbook (Tabs 1–3)
+├── README.md                    # Setup guide, usage, and Wealth Management Division controls overview
+├── .env.example                 # Template for local API configuration (copy to .env)
+├── requirements.txt             # pydantic, pytest, streamlit
+├── .gitignore                   # Ignore .venv, venv, __pycache__, .pytest_cache, .env, .DS_Store
+├── app.py                       # Interactive Streamlit Controls Dashboard, Sandbox & Copilot Chat
+├── src/
+│   ├── __init__.py
+│   ├── schemas.py               # Pydantic v2 models for brokerage orders, traffic lights & Jev primitives
+│   ├── deterministic_rules.py   # SUIT-01 Time Horizon rule + planned Regulatory/Operations stubs
+│   ├── jev_auditor.py           # Jev System-One shadow-audit engine (mock, openrouter, live) + .env loader
+│   ├── chat_assistant.py        # OpenAI-compatible chat helper for Tab 3 Audit Copilot
+│   └── data/
+│       ├── __init__.py
+│       └── mock_cases.py        # 6 brokerage scenarios (1 RED benchmark, 4 false GREENs, 1 true GREEN)
+└── tests/
+    ├── __init__.py
+    └── test_pipeline.py         # Pytest verification of RED benchmark, catch rate & threshold tuning
+```
+
+---
+
+## 4. Data Contracts & Schema Specification (`src/schemas.py`)
+
+### Enums & Traffic-Light Statuses
+* **`RulePackageEnum`**: `"Suitability"`, `"Regulatory"`, `"Operations"`, `"None"`
+* **`PreTradeTrafficLight`**: `"GREEN"`, `"AMBER"`, `"RED"`
+* **`MissReasonEnum`**:
+  1. `No_Anomaly`
+  2. `Stale_Client_Attribute` — CRM profile or horizon outdated vs. recent advisor note/email
+  3. `Missing_Product_Metadata` — Product Master field missing/defaulted (`None` or `0`) vs. Fact Sheet / KIM
+  4. `Semantic_Mandate_Drift` — Unstructured IPS/jurisdiction/ESG conflict bypassing structured flags
+  5. `Split_Order_Structuring` — Ticket split just below Operations supervisory/cash-control cutoff
+
+### Input Models
+* **`OrderPayload`**
+  * `order_id: str`, `account_id: str`, `instrument_name: str`, `ticker: str`
+  * `product_type: Literal["Mutual_Fund", "Structured_Note", "Equity", "Private_Credit", "Treasury"]`
+  * `notional_usd: float`
+  * `client_investment_horizon_years: float`
+  * `product_recommended_horizon_years: Optional[float]`
+  * `client_risk_profile: Literal["Conservative", "Moderate", "Aggressive"]`
+  * `product_risk_rating: Literal["Low", "Medium", "High"]`
+  * `cross_border_eligible: bool`
+  * `is_restricted_issuer: bool`
+  * `available_cash_usd: float`
+  * `package_statuses: dict[str, PreTradeTrafficLight]` (`"Suitability"`, `"Regulatory"`, `"Operations"`)
+  * `overall_pretrade_status: PreTradeTrafficLight`
+
+* **`UnstructuredContext`**
+  * `ips_summary: str` — Client Investment Policy Statement constraints
+  * `product_memo: str` — Fund Fact Sheet / KIM / Term sheet excerpt
+  * `advisor_note: str` — Recent email, CRM note, or call summary
+
+### Jev Decision Primitives & Output Models
+* **`NoulResult`**: `value: bool`, `probability: float` (`0.0` to `1.0`)
+* **`ChoiceResult[T]`**: `selected: T`, `confidence: float` (`0.0` to `1.0`)
+* **`JevAuditOutput`**:
+  * `silent_miss_suspected: NoulResult`
+  * `missed_package: ChoiceResult[RulePackageEnum]`
+  * `probable_miss_reason: ChoiceResult[MissReasonEnum]`
+  * `severity_rank: float` (`0.0` to `1.0`)
+* **`AuditDecision`**:
+  * `order_id: str`
+  * `baseline_oms_status: str`
+  * `jev_output: JevAuditOutput`
+  * `action: Literal["ARCHIVE", "ESCALATE_TO_CONTROLS", "ALREADY_BLOCKED_RED"]`
+  * `applied_cutoffs: dict[str, float]`
+  * `root_cause_summary: str`
+
+---
+
+## 5. Phased Implementation Plan
+
+### Phase 1: Foundation & Typed Schemas (`src/schemas.py`, `src/data/mock_cases.py`)
+* **Deliverables:**
+  * Implement Pydantic v2 brokerage models and enums in `src/schemas.py`.
+  * Author 6 realistic brokerage scenarios in `src/data/mock_cases.py`:
+    1. `CASE-001` (**Baseline `RED` Control Benchmark — Suitability Horizon Breach**): Mutual Fund (`5.0` yrs) vs. Client (`2.0` yrs) → deterministic **`RED`**.
+    2. `CASE-002` (**False `GREEN` — Suitability / `Stale_Client_Attribute`**): Mutual Fund (`5.0` yrs), CRM shows `7.0` yrs (`GREEN`), advisor note documents full liquidity need in `14` months (`1.16` yrs).
+    3. `CASE-003` (**False `GREEN` — Suitability / `Missing_Product_Metadata`**): Mutual Fund with `product_recommended_horizon_years=None` (`GREEN`), Fact Sheet mandates `5`-year minimum vs. client's `2.5`-year horizon.
+    4. `CASE-004` (**False `GREEN` — Regulatory / `Semantic_Mandate_Drift`**): Structured Note marked `cross_border_eligible=True` (`GREEN`), while IPS/advisor note cites relocation to a restricted jurisdiction and fossil-fuel exclusion.
+    5. `CASE-005` (**False `GREEN` — Operations / `Split_Order_Structuring`**): `$242,000` order staged just below the `$250,000` Operations supervisory/cash-control cutoff with advisor note describing intentional ticket splitting.
+    6. `CASE-006` (**True `GREEN` — Clean Mutual Fund Order**): Mutual Fund (`3.0` yrs), Client (`6.0` yrs), aligned risk, eligible jurisdiction, sufficient cash → True **`GREEN`**.
+* **Acceptance Criteria:** Models import cleanly and validate all 6 brokerage cases with zero errors.
+
+### Phase 2: Deterministic Brokerage Packages & Jev Shadow-Audit Engine
+* **Deliverables:**
+  * Implement the **Suitability → Investment Time Horizon (`SUIT-01`)** check as the active deterministic rule in `src/deterministic_rules.py`, keeping **Regulatory** and **Operations** (plus other Suitability rules) as `GREEN` placeholder stubs marked `planned` until future iterations add them.
+  * Implement `PreTradeJevAuditor` in `src/jev_auditor.py` running on `GREEN` orders (short-circuiting deterministic `RED` orders as `ALREADY_BLOCKED_RED`) with tunable `miss_prob_cutoff` and `severity_cutoff` in `mock`, `openrouter`, and `live` modes.
+  * Implement `src/chat_assistant.py` for the grounded Tab 3 Audit Copilot chat using `LLM_BASE_URL`, `LLM_MODEL_NAME`, and `OPENROUTER_API_KEY` (or `LLM_API_KEY`).
+
+### Phase 3: Verification Suite (`tests/test_pipeline.py`)
+* **Deliverables:**
+  * Verify `CASE-001` triggers deterministic **`RED`**, `CASE-002`–`CASE-005` false `GREEN`s are caught and attributed to the right package/reason, `CASE-006` is archived as verified `GREEN`, and threshold tuning dynamically alters routing.
+
+### Phase 4: Interactive Controls Dashboard (`app.py` & `README.md`)
+* **Deliverables:**
+  * Streamlit dashboard with clean analyst-facing sidebar threshold sliders, KPI row, **Tab 1** (`Audit queue and side-by-side inspector`), **Tab 2** (`Live mutual fund / custom order sandbox` with unstructured detailing preset dropdown), and **Tab 3** (`Audit copilot chat`).
+
+---
+
+## 6. Verification & Runbook Commands
+
+```bash
+# Install dependencies
+pip install -r requirements.txt
+
+# Run offline test suite
+pytest -v
+
+# Launch interactive controls dashboard
+streamlit run app.py
+```
