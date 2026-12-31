@@ -27,7 +27,7 @@ Every Jev evaluation takes a structured `state` (order attributes + rule outcome
 | :--- | :--- | :--- | :--- |
 | **`Noul`** *(boolean probability)* | Yes/No proposition where the probability *is* the signal | `value: bool`, `probability: float (0.0–1.0)` | **`silent_miss_suspected`** — calibrated probability that unstructured text contradicts `GREEN` pass flags or supports reconsidering a `RED`/`AMBER` outcome |
 | **`Choice`** *(unordered enum)* | Select one option from a fixed, predefined set | `selected: Enum`, `confidence: float (0.0–1.0)` | **`missed_package`** (`Suitability` \| `Regulatory` \| `Operations` \| `None`), **`probable_miss_reason`** (5-class enum), and **`challenge_outcome`** (`ChallengeOutcomeEnum`) |
-| **`Score`** *(ordered rubric)* | Place content along a graded progression (normalized) | `severity_rank: float (0.0–1.0)` | Ranks urgency so Controls teams triage high-severity discrepancies first |
+| **`Score`** *(ordered rubric, mapped to 0/1/2)* | Place content along a graded progression | `severity_rank: float (0.0–1.0)` → **`0 / 1 / 2`** | Displayed as **`Urgency Score`** (`<0.35` = `0 None`, `0.35–0.69` = `1 Medium`, `≥0.70` = `2 High`) so Controls triage urgent discrepancies first |
 
 ### Why `Noul` Omits a Separate Confidence Field
 For `Choice` and `Score`, you get both a selected label/value *and* a separate `confidence` score. For **`Noul`**, the probability (`0.0–1.0`) **is** the confidence measurement itself—making it directly usable in threshold logic without ambiguity.
@@ -43,6 +43,8 @@ Instead of replacing deterministic rules or treating any traffic light as a spec
 ```mermaid
 flowchart LR
     Order["Staged Order + Structured Fields"] --> Rules["Step 1: Deterministic Rules\n(SUIT-01 Active | Reg & Ops Planned)"]
+    Order --> ML["Step 1b: CatBoost Structured ML\n(70/30 SUIT-01 | ROC-AUC 0.9816)"]
+    ML --> Status
     Rules --> Status["GREEN / AMBER / RED Recorded"]
     Status --> TextCheck{"Step 2: Any unstructured\ntext present?"}
     TextCheck -->|"No (all fields empty)"| AsIs["Log Outcome As-Is\n(ARCHIVE / ALREADY_BLOCKED_RED)"]

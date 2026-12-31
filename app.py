@@ -245,6 +245,15 @@ def _light_badge(status: str) -> str:
     return "🟢 GREEN"
 
 
+def _urgency_level(severity_rank: float) -> str:
+    """Map normalized severity_rank (0.0-1.0) to analyst 0/1/2 urgency band."""
+    if severity_rank >= 0.70:
+        return "2 (High)"
+    if severity_rank >= 0.35:
+        return "1 (Medium)"
+    return "0 (None)"
+
+
 def _action_badge(action: str) -> str:
     if action == "ALREADY_BLOCKED_RED":
         return "🛑 ALREADY_BLOCKED_RED"
@@ -388,14 +397,14 @@ with tab_queue:
             {
                 "Case ID": case.case_id,
                 "Instrument": case.order.instrument_name,
-                "Suitability (SUIT-01 active)": _light_badge(pkg["Suitability"]),
-                "Regulatory (planned)": _light_badge(pkg["Regulatory"]),
-                "Operations (planned)": _light_badge(pkg["Operations"]),
-                "CatBoost Risk": f"{ml_score['anomaly_probability']:.2f} ({ml_score['risk_band']})",
-                "Noul P(miss)": f"{jev.silent_miss_suspected.probability:.2f}",
+                "Suitability": _light_badge(pkg["Suitability"]),
+                "Regulatory": _light_badge(pkg["Regulatory"]),
+                "Operations": _light_badge(pkg["Operations"]),
+                "Risk attributed from Enrichment Fact Data": f"{ml_score['anomaly_probability']:.2f} ({ml_score['risk_band']})",
+                "Risk probability value from unstructured data feed": f"{jev.silent_miss_suspected.probability:.2f}",
                 "Missed Package": jev.missed_package.selected.value,
                 "Root Cause": jev.probable_miss_reason.selected.value,
-                "Score": f"{jev.severity_rank:.2f}",
+                "Urgency Score": _urgency_level(jev.severity_rank),
                 "Final Action": _action_badge(decision.action),
             }
         )
@@ -424,7 +433,7 @@ with tab_queue:
         prod_h = sel_case.order.product_recommended_horizon_years
         m2.metric("Product horizon (yrs)", "Missing (None)" if prod_h is None else f"{prod_h:.1f}")
         m3.metric(
-            "CatBoost risk (structured)",
+            "Risk attributed from Enrichment Fact Data",
             f"{sel_ml_score['anomaly_probability']:.2f} ({sel_ml_score['risk_band']})",
         )
 
@@ -449,9 +458,9 @@ with tab_queue:
         st.markdown("### What Jev System-One found")
         jev = sel_decision.jev_output
         j1, j2, j3 = st.columns(3)
-        j1.metric("Noul P(miss)", f"{jev.silent_miss_suspected.probability:.2f}")
+        j1.metric("Risk probability value from unstructured data feed", f"{jev.silent_miss_suspected.probability:.2f}")
         j2.metric("Missed package", jev.missed_package.selected.value)
-        j3.metric("Score (severity)", f"{jev.severity_rank:.2f}")
+        j3.metric("Urgency Score", _urgency_level(jev.severity_rank))
 
         st.markdown("**Root-cause audit brief**")
         if sel_decision.action == "ESCALATE_TO_CONTROLS":
@@ -594,7 +603,7 @@ with tab_sandbox:
                 f"**Deterministic overall status:** {_light_badge(baseline['overall_status'])}"
             )
             st.metric(
-                "CatBoost structured anomaly risk",
+                "Risk attributed from Enrichment Fact Data",
                 f"{ml_score['anomaly_probability']:.2f} ({ml_score['risk_band']})",
             )
             st.json(baseline)
