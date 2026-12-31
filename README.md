@@ -2,6 +2,13 @@
 
 A lightweight, auditable **neuro-symbolic shadow-audit pipeline** for Wealth Management Division brokerage pre-trade controls powered by **TypeSafe Jev** (`Noul`, `Choice`, `Score`).
 
+> **What does "neuro-symbolic shadow-audit pipeline" mean?**
+> - **Symbolic** = exact, written rules (`SUIT-01`: `client_horizon < product_horizon → RED`).
+> - **Neuro** = AI/ML models (**CatBoost** for structured fact data + **TypeSafe Jev** for unstructured notes, fact sheets, and Client Mandates).
+> - **Shadow-audit** = runs alongside the rule engine without replacing it or auto-approving trades—flagging discrepancies so **humans stay in charge**.
+>
+> *In one line: "Rules give you certainty, AI gives you awareness beyond the obvious, and humans make the final call."*
+
 ## Current Scope vs. Future Packages
 
 > **Scope Note:** This repository currently implements **one** deterministic pre-trade check: **Investment Time Horizon (`SUIT-01`)** inside the **Suitability** package. All other checks across **Suitability**, **Regulatory**, and **Operations** are planned roadmap extensions to be introduced later.
