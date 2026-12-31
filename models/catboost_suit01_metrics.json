@@ -1,0 +1,32 @@
+{
+  "model": "CatBoostClassifier",
+  "scope": "Suitability SUIT-01 Time Horizon (structured features only)",
+  "dataset": {
+    "total_samples": 2000,
+    "train_samples": 1400,
+    "test_samples": 600,
+    "train_ratio": 0.7,
+    "test_ratio": 0.3,
+    "positive_rate_train": 0.4379,
+    "positive_rate_test": 0.4383,
+    "seed": 42
+  },
+  "test_metrics": {
+    "roc_auc": 0.9816,
+    "accuracy": 0.9333,
+    "precision": 0.9514,
+    "recall": 0.8935,
+    "f1": 0.9216,
+    "confusion_matrix": [
+      [
+        325,
+        12
+      ],
+      [
+        28,
+        235
+      ]
+    ]
+  },
+  "model_path": "catboost_suit01.cbm"
+}

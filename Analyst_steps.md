@@ -14,7 +14,7 @@ A concise, end-to-end analyst playbook covering all three tabs in sequence.
 
 ## Step 1 — Tab 1: Audit Queue & Side-by-Side Inspector *(Triage & Decide)*
 1. Scan the **KPI row** for counts of deterministic `RED` blocks, false `GREEN`s caught by Jev, and verified true `GREEN`s.
-2. Open the **Audit Queue** table and focus on rows marked **`ESCALATE_TO_CONTROLS`** (skip `ALREADY_BLOCKED_RED` — rules already stopped them — and spot-check `ARCHIVE`).
+2. Open the **Audit Queue** table—note both **`CatBoost Risk`** *(structured-only ML score, catches missing metadata like `CASE-003` even without text)* and Jev's **`Noul P(miss)` / `Score`** *(catches text-only contradictions like `CASE-002`)*—and focus on rows marked **`ESCALATE_TO_CONTROLS`**.
 3. Use the dropdown to open each escalated case in the **Side-by-Side Inspector**:
    - **Left (`What brokerage rule packages saw`):** Verify why structured fields returned `GREEN` (e.g., stale 7-year CRM horizon or missing `None` product horizon).
    - **Right (`What Jev System-One found`):** Read the **unstructured context**, check `Noul` `P(miss)`, `Choice` (`Missed Package` + `Root Cause`), `Score`, and the **Root-cause audit brief**.

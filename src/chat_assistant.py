@@ -57,13 +57,19 @@ def build_audit_context_prompt(
         "",
         "Current Audit Queue:",
     ]
-    for case, baseline, decision in evaluations:
+    for item in evaluations:
+        if len(item) == 4:
+            case, baseline, ml_score, decision = item
+            ml_tag = f", CatBoost={ml_score['anomaly_probability']:.2f}({ml_score['risk_band']})"
+        else:
+            case, baseline, decision = item
+            ml_tag = ""
         jev = decision.jev_output
         lines.append(
             f"- {case.case_id} ({case.order.instrument_name}, "
             f"client_h={case.order.client_investment_horizon_years}, "
             f"prod_h={case.order.product_recommended_horizon_years}): "
-            f"OMS={baseline['overall_status']}, "
+            f"OMS={baseline['overall_status']}{ml_tag}, "
             f"Noul P(miss)={jev.silent_miss_suspected.probability:.2f}, "
             f"missed_package={jev.missed_package.selected.value}, "
             f"reason={jev.probable_miss_reason.selected.value}, "

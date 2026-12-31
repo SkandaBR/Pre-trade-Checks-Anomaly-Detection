@@ -189,3 +189,27 @@ def test_red_reconsidered_when_any_unstructured_field_has_evidence() -> None:
     decision = auditor.audit_order(case_001.order, ctx)
     assert decision.baseline_oms_status == "RED"
     assert decision.action == "ROUTE_CHALLENGE_TO_CONTROLS"
+
+
+def test_catboost_horizon_model_artifacts_and_inference() -> None:
+    """Trained 70/30 CatBoost model flags missing metadata & explicit breach, misses stale text."""
+    import json
+
+    from src.tabular_scorer import CatBoostHorizonScorer, DEFAULT_METRICS_PATH
+
+    assert DEFAULT_METRICS_PATH.is_file()
+    metrics = json.loads(DEFAULT_METRICS_PATH.read_text(encoding="utf-8"))
+    assert metrics["dataset"]["train_ratio"] == 0.7
+    assert metrics["dataset"]["test_ratio"] == 0.3
+    assert metrics["test_metrics"]["roc_auc"] >= 0.90
+
+    scorer = CatBoostHorizonScorer()
+    s_001 = scorer.score_order(_case_by_id("CASE-001").order)  # 2.0 < 5.0
+    s_002 = scorer.score_order(_case_by_id("CASE-002").order)  # 7.0 >= 5.0 (stale text only)
+    s_003 = scorer.score_order(_case_by_id("CASE-003").order)  # prod_h=None (missing metadata)
+    s_006 = scorer.score_order(_case_by_id("CASE-006").order)  # clean 6.0 >= 3.0
+
+    assert s_001["flagged"] is True
+    assert s_003["flagged"] is True
+    assert s_002["flagged"] is False  # Shows why Jev is still needed for unstructured prose
+    assert s_006["flagged"] is False

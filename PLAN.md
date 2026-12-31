@@ -178,6 +178,13 @@ wealth-management-pretrade-jev-audit/
 
 ---
 
+### Phase 5: Structured ML Filter (`src/data/synthetic_horizon.py`, `src/tabular_scorer.py`)
+* **Status:** **Completed** (`models/catboost_suit01.cbm`, `models/catboost_suit01_metrics.json`).
+* **Split & Metrics:** `2,000` synthetic `SUIT-01` Time Horizon orders, **70% train (`1,400`) / 30% test (`600`)** stratified split: **ROC-AUC `0.9816`**, **Accuracy `93.33%`**, **Precision `0.9514`**, **Recall `0.8935`**, **F1 `0.9216`**.
+* **Complementarity to Jev:** Flags missing product horizon metadata (`CASE-003: 0.977 HIGH`) and explicit breaches (`CASE-001: 0.996 HIGH`) with **zero** unstructured text, while leaving stale CRM prose cases (`CASE-002: 0.014 LOW`) to Jev.
+
+---
+
 ## 6. Verification & Runbook Commands
 
 ```bash

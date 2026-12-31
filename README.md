@@ -17,7 +17,8 @@ When structured data is clean, `SUIT-01` blocks horizon breaches reliably (e.g.,
 ## Neuro-Symbolic Architecture
 
 1. **Stage 1 — Deterministic Brokerage Packages (`src/deterministic_rules.py`):** Evaluates `SUIT-01` under `Suitability` (`Regulatory` and `Operations` are `GREEN` stubs marked `planned`).
-2. **Stage 2 — TypeSafe Jev System-One Gate (`src/jev_auditor.py`):** Applies one uniform audit rule to **every** outcome (`GREEN`, `AMBER`, and `RED`)—protecting against both sides of the banking "double whammy" (the **investor** challenging a block and the **auditor** looking for missed risks):
+2. **Stage 2 — CatBoost Structured Anomaly Scorer (`src/tabular_scorer.py`):** Trained on a **70% / 30%** stratified synthetic `SUIT-01` dataset (`2,000` orders; test **ROC-AUC `0.9816`**, **Accuracy `93.33%`**, **F1 `0.9216`**). Runs on **structured fields only**—catching explicit breaches (`CASE-001: 0.996`) and **missing metadata** (`CASE-003: 0.977`) before any text arrives, while leaving text-only stale CRM cases (`CASE-002: 0.014`) for Jev.
+3. **Stage 3 — TypeSafe Jev System-One Gate (`src/jev_auditor.py`):** Applies one uniform audit rule to **every** outcome (`GREEN`, `AMBER`, and `RED`)—protecting against both sides of the banking "double whammy" (the **investor** challenging a block and the **auditor** looking for missed risks):
    - **No unstructured text at all:** The deterministic outcome stands and is logged as-is (no wasted call with nothing extra to read).
    - **Any unstructured text present** (`ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`): **Jev always reviews it** against active working thresholds:
      - On **`GREEN`** → `ESCALATE_TO_CONTROLS` or `ARCHIVE` (catches silent false `GREEN`s).
@@ -41,15 +42,21 @@ wealth-management-pretrade-jev-audit/
 ├── Analyst_steps.md           # Concise step-by-step analyst playbook (Tabs 1–3)
 ├── .env.example               # Template for local API configuration (copy to .env)
 ├── app.py                     # Streamlit Controls Dashboard, Sandbox & Audit Copilot Chat
-├── requirements.txt           # pydantic>=2.0, pytest, streamlit
+├── requirements.txt           # pydantic>=2.0, pytest, streamlit, catboost, scikit-learn, pandas, numpy
+├── models/
+│   ├── catboost_suit01.cbm    # Trained 70/30 CatBoost SUIT-01 model artifact
+│   └── catboost_suit01_metrics.json # Holdout test metrics (ROC-AUC 0.9816, F1 0.9216)
 ├── src/
 │   ├── schemas.py             # Pydantic v2 models, enums & traffic-light contracts
 │   ├── deterministic_rules.py # SUIT-01 Time Horizon rule + planned package stubs
+│   ├── tabular_scorer.py      # CatBoost 70/30 trainer & offline inference scorer
 │   ├── jev_auditor.py         # Jev shadow-audit gate (mock, openrouter, live) + .env loader
 │   ├── chat_assistant.py      # OpenAI-compatible chat helper for Tab 3 Audit Copilot
-│   └── data/mock_cases.py     # 6 brokerage scenarios (1 RED, 4 false GREENs, 1 true GREEN)
+│   └── data/
+│       ├── mock_cases.py      # 6 brokerage scenarios (1 RED, 4 false GREENs, 1 true GREEN)
+│       └── synthetic_horizon.py # Deterministic synthetic SUIT-01 dataset generator
 ├── tests/
-│   └── test_pipeline.py       # Pytest verification suite (8 tests incl. Option B RED/AMBER reconsideration)
+│   └── test_pipeline.py       # Pytest verification suite (9 tests incl. CatBoost + Option B)
 ```
 
 ## Quickstart
@@ -61,8 +68,11 @@ pip install -r requirements.txt
 # 2. (Optional) Configure .env for OpenRouter — gitignored automatically
 cp .env.example .env
 
-# 3. Run offline pytest suite (uses JEV_MODE=mock in tests)
+# 3. Run offline pytest suite (uses JEV_MODE=mock + trained CatBoost model)
 pytest -v
+
+# (Optional) Re-train the 70/30 CatBoost SUIT-01 model from synthetic data
+python -m src.tabular_scorer
 
 # 4. Launch the interactive Streamlit Controls Dashboard
 streamlit run app.py

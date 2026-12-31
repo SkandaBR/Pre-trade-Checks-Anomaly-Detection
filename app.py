@@ -12,6 +12,9 @@ from src.data.mock_cases import MOCK_CASES
 from src.deterministic_rules import evaluate_brokerage_pretrade_rules
 from src.jev_auditor import PreTradeJevAuditor
 from src.schemas import AuditDecision, OrderPayload, PreTradeTrafficLight, UnstructuredContext
+from src.tabular_scorer import CatBoostHorizonScorer
+
+_HORIZON_SCORER = CatBoostHorizonScorer()
 
 st.set_page_config(
     page_title="WealthManagementDivision Pre-Trade Jev Shadow Audit",
@@ -322,11 +325,13 @@ def _evaluate_mock_cases(
     rows: list[dict[str, Any]] = []
     for case in MOCK_CASES:
         baseline = evaluate_brokerage_pretrade_rules(case.order)
+        ml_score = _HORIZON_SCORER.score_order(case.order)
         decision = _auditor.audit_order(case.order, case.context)
         rows.append(
             {
                 "case_id": case.case_id,
                 "baseline": baseline,
+                "ml_score": ml_score,
                 "decision": decision.model_dump(),
             }
         )
@@ -345,15 +350,15 @@ cached_rows = _evaluate_mock_cases(
 evaluations = []
 for case, row in zip(MOCK_CASES, cached_rows):
     evaluations.append(
-        (case, row["baseline"], AuditDecision.model_validate(row["decision"]))
+        (case, row["baseline"], row["ml_score"], AuditDecision.model_validate(row["decision"]))
     )
 
 total_orders = len(evaluations)
-red_blocks = sum(1 for _, b, _ in evaluations if b["overall_status"] == "RED")
+red_blocks = sum(1 for _, b, _, _ in evaluations if b["overall_status"] == "RED")
 escalated_false_greens = sum(
-    1 for _, _, d in evaluations if d.action == "ESCALATE_TO_CONTROLS"
+    1 for _, _, _, d in evaluations if d.action == "ESCALATE_TO_CONTROLS"
 )
-verified_true_greens = sum(1 for _, _, d in evaluations if d.action == "ARCHIVE")
+verified_true_greens = sum(1 for _, _, _, d in evaluations if d.action == "ARCHIVE")
 
 # ── Top KPI Row ──────────────────────────────────────────────────────────────
 k1, k2, k3, k4 = st.columns(4)
@@ -376,7 +381,7 @@ tab_queue, tab_sandbox, tab_chat = st.tabs(
 with tab_queue:
     st.subheader("Brokerage pre-trade audit queue")
     queue_rows = []
-    for case, baseline, decision in evaluations:
+    for case, baseline, ml_score, decision in evaluations:
         pkg = baseline["package_statuses"]
         jev = decision.jev_output
         queue_rows.append(
@@ -386,6 +391,7 @@ with tab_queue:
                 "Suitability (SUIT-01 active)": _light_badge(pkg["Suitability"]),
                 "Regulatory (planned)": _light_badge(pkg["Regulatory"]),
                 "Operations (planned)": _light_badge(pkg["Operations"]),
+                "CatBoost Risk": f"{ml_score['anomaly_probability']:.2f} ({ml_score['risk_band']})",
                 "Noul P(miss)": f"{jev.silent_miss_suspected.probability:.2f}",
                 "Missed Package": jev.missed_package.selected.value,
                 "Root Cause": jev.probable_miss_reason.selected.value,
@@ -396,10 +402,10 @@ with tab_queue:
     st.dataframe(queue_rows, width="stretch", hide_index=True)
 
     st.subheader("Side-by-side case inspector")
-    case_options = [f"{c.case_id} — {c.title}" for c, _, _ in evaluations]
+    case_options = [f"{c.case_id} — {c.title}" for c, _, _, _ in evaluations]
     selected_label = st.selectbox("Select a case to inspect", options=case_options, index=1)
     selected_idx = case_options.index(selected_label)
-    sel_case, sel_baseline, sel_decision = evaluations[selected_idx]
+    sel_case, sel_baseline, sel_ml_score, sel_decision = evaluations[selected_idx]
 
     col_left, col_right = st.columns(2)
 
@@ -411,12 +417,16 @@ with tab_queue:
         p2.metric("Regulatory (planned)", _light_badge(ps["Regulatory"]))
         p3.metric("Operations (planned)", _light_badge(ps["Operations"]))
 
-        m1, m2 = st.columns(2)
+        m1, m2, m3 = st.columns(3)
         m1.metric(
             "Client horizon (yrs)", f"{sel_case.order.client_investment_horizon_years:.1f}"
         )
         prod_h = sel_case.order.product_recommended_horizon_years
         m2.metric("Product horizon (yrs)", "Missing (None)" if prod_h is None else f"{prod_h:.1f}")
+        m3.metric(
+            "CatBoost risk (structured)",
+            f"{sel_ml_score['anomaly_probability']:.2f} ({sel_ml_score['risk_band']})",
+        )
 
         st.json(
             {
@@ -575,12 +585,17 @@ with tab_sandbox:
             investor_challenge_note=custom_challenge,
         )
         baseline = evaluate_brokerage_pretrade_rules(custom_order)
+        ml_score = _HORIZON_SCORER.score_order(custom_order)
         decision = auditor.audit_order(custom_order, custom_context)
 
         out_l, out_r = st.columns(2)
         with out_l:
             st.markdown(
                 f"**Deterministic overall status:** {_light_badge(baseline['overall_status'])}"
+            )
+            st.metric(
+                "CatBoost structured anomaly risk",
+                f"{ml_score['anomaly_probability']:.2f} ({ml_score['risk_band']})",
             )
             st.json(baseline)
         with out_r:
