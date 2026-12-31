@@ -65,29 +65,27 @@ Instead, Jev applies **one uniform fail-closed audit rule** across **`GREEN`**, 
 
 ```mermaid
 flowchart LR
-    Order["Staged Order + Structured Tags"] --> Rules["Deterministic Rule Engine\n(SUIT-01 Active | Reg & Ops Planned)"]
-    Rules -->|"RED (no challenge)"| Block["ALREADY_BLOCKED_RED\n(Short-Circuit)"]
-    Rules -->|"RED / AMBER + challenge note"| JevChl["TypeSafe Jev Challenge Gate\n(Noul · Choice · Score · ChallengeOutcome)"]
-    Rules -->|"GREEN (no challenge)"| STP["STP Routing\n(Shadow-Audit Copy)"]
-    STP --> Jev["TypeSafe Jev Shadow-Audit Gate\n(Noul · Choice · Score)"]
-    Context["Unstructured Context\n(Fact Sheet | Prospectus | IPS | Notes)"] --> Jev
-    Challenge["investor_challenge_note"] --> JevChl
-    Jev -->|"Low Risk (Verified GREEN)"| Archive["ARCHIVE\n(Clean Audit Snapshot)"]
-    Jev -->|"False GREEN Suspected"| Escalate["ESCALATE_TO_CONTROLS\n(Package + Root-Cause Brief)"]
-    JevChl -->|"Substantiated / Data Fix"| RouteChl["ROUTE_CHALLENGE_TO_CONTROLS\n(Human Sign-Off Req.)"]
-    JevChl -->|"Insufficient Evidence"| Uphold["UPHOLD_BLOCK_RED\n(Maintain Block)"]
+    Order["Staged Order + Structured Fields"] --> Rules["Step 1: Deterministic Rule Engine\n(SUIT-01 Active | Reg & Ops Planned)"]
+    Rules --> Status["Outcome Recorded:\nGREEN / AMBER / RED"]
+    Status --> HasText{"Step 2: Any unstructured\ntext present?\n(IPS | Memo | Note | Challenge)"}
+    HasText -->|"No (all fields empty)"| LogAsIs["Log Deterministic Outcome As-Is\n(ARCHIVE / ALREADY_BLOCKED_RED)"]
+    HasText -->|"Yes (any non-empty field)"| Jev["Step 3: TypeSafe Jev Gate\n(Noul · Choice · Score · ChallengeOutcome)"]
+    Jev -->|"GREEN: low risk"| Archive["ARCHIVE\n(Verified GREEN)"]
+    Jev -->|"GREEN: false GREEN suspected"| Escalate["ESCALATE_TO_CONTROLS\n(Package + Root-Cause Brief)"]
+    Jev -->|"RED/AMBER: substantiated or data fix"| RouteChl["ROUTE_CHALLENGE_TO_CONTROLS\n(Human Sign-Off Req.)"]
+    Jev -->|"RED/AMBER: insufficient evidence"| Uphold["UPHOLD_BLOCK_RED\n(Maintain Block)"]
 ```
 
 ### Typed System-One Primitives
 
-| Jev Primitive | Output Field | Role in Shadow Audit & Challenge Gate |
+| Jev Primitive | Output Field | Role in Uniform Audit & Challenge Gate |
 | :--- | :--- | :--- |
-| **`Noul`** *(boolean + probability)* | `silent_miss_suspected` (`bool`, `0.0–1.0`) | Estimates the calibrated probability that unstructured context contradicts `GREEN` pass flags (false `GREEN`) or supports an investor's `RED`/`AMBER` challenge. |
+| **`Noul`** *(boolean + probability)* | `silent_miss_suspected` (`bool`, `0.0–1.0`) | Estimates the calibrated probability that unstructured text contradicts `GREEN` pass flags (false `GREEN`) or supports reconsideration of a `RED`/`AMBER` outcome. |
 | **`Choice`** *(strict categorical enum)* | `missed_package` / `probable_miss_reason` + `confidence` | Attributes the issue to a package (**`Suitability`**, **`Regulatory`**, **`Operations`**, or **`None`**) and a root-cause enum: `No_Anomaly`, `Stale_Client_Attribute`, `Missing_Product_Metadata`, `Semantic_Mandate_Drift`, or `Split_Order_Structuring`. |
-| **`Choice`** *(challenge enum)* | `challenge_outcome` (`ChallengeOutcomeEnum`, optional) | For `RED`/`AMBER` disputes with an `investor_challenge_note`, classifies the challenge as `No_Challenge`, `Override_Supported_For_Review`, `Challenge_Insufficient_Maintain_Block`, or `Data_Correction_Required`. |
-| **`Score`** *(ordered rubric, normalized)* | `severity_rank` (`0.0–1.0`) | Ranks supervisory urgency so Wealth Management Division Controls and Risk teams can triage high-severity false `GREEN`s and challenges first without prompt changes or retraining. |
+| **`Choice`** *(challenge enum)* | `challenge_outcome` (`ChallengeOutcomeEnum`, optional) | Whenever **any** unstructured text accompanies a `RED`/`AMBER` order, classifies the reconsideration as `No_Challenge`, `Override_Supported_For_Review`, `Challenge_Insufficient_Maintain_Block`, or `Data_Correction_Required`. |
+| **`Score`** *(ordered rubric, normalized)* | `severity_rank` (`0.0–1.0`) | Ranks supervisory urgency so Wealth Management Division Controls and Risk teams can triage high-severity false `GREEN`s and disputed blocks first without prompt changes or retraining. |
 
 ### Why This Architecture Fits Regulated Wealth Management Division Controls
-* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade autonomously. `GREEN` orders are shadow-audited for false `GREEN`s, blank-context `RED` orders short-circuit (`ALREADY_BLOCKED_RED`), and `RED`/`AMBER` orders with **any** non-empty unstructured field are reconsidered via `ChallengeOutcomeEnum` against active working thresholds—routing substantiated challenges to **`ROUTE_CHALLENGE_TO_CONTROLS`** (human sign-off required) and upholding weak/unsubstantiated notes as **`UPHOLD_BLOCK_RED`**.
+* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade autonomously. Every outcome (`GREEN`, `AMBER`, `RED`) is audited uniformly: when no unstructured text exists, the deterministic status stands and is logged as-is; whenever **any** unstructured text exists, Jev reviews it against active working thresholds and routes any escalation or supported `RED`/`AMBER` dispute to human Controls sign-off (`ESCALATE_TO_CONTROLS` / `ROUTE_CHALLENGE_TO_CONTROLS`), upholding weak or unsubstantiated notes as `UPHOLD_BLOCK_RED`.
 * **Sub-Second & Strictly Typed:** Eliminates free-form LLM parsing fragility by emitting schema-enforced primitives (`Noul`, `Choice`, `Score`) with calibrated probabilities.
 * **Configurable Risk Appetite:** Compliance adjusts escalation cutoffs (`miss_prob_cutoff`, `severity_cutoff`) directly in configuration, producing reproducible audit snapshots aligned with Model Risk Management (MRM) expectations.
