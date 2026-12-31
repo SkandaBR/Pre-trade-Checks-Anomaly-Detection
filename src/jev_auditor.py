@@ -105,14 +105,23 @@ class PreTradeJevAuditor:
         """Evaluate deterministic packages first; short-circuit RED or run Jev gate."""
         baseline = evaluate_brokerage_pretrade_rules(order)
         overall_status = str(baseline["overall_status"])
-        has_challenge = bool(context.investor_challenge_note.strip())
+        has_unstructured_feed = any(
+            (
+                context.ips_summary.strip(),
+                context.product_memo.strip(),
+                context.advisor_note.strip(),
+                context.investor_challenge_note.strip(),
+            )
+        )
 
-        # Handle investor/advisor challenge on deterministic RED or AMBER using Jev.
-        # Fail-closed: Jev NEVER auto-approves a RED/AMBER override—supported challenges
-        # route to human Controls for sign-off; weak challenges uphold the block.
+        # Option B: Whenever ANY unstructured feed is provided, reconsider RED or AMBER
+        # via Jev against the active working thresholds. Fail-closed: Jev NEVER
+        # auto-approves a RED/AMBER override—supported cases route to human Controls
+        # for sign-off; weak/unsubstantiated notes uphold the block.
         if (
-            overall_status in {PreTradeTrafficLight.RED.value, PreTradeTrafficLight.AMBER.value}
-            and has_challenge
+            overall_status
+            in {PreTradeTrafficLight.RED.value, PreTradeTrafficLight.AMBER.value}
+            and has_unstructured_feed
         ):
             if self.mode == "openrouter":
                 jev_output = self._run_openrouter_jev(
@@ -128,10 +137,17 @@ class PreTradeJevAuditor:
                 if jev_output.challenge_outcome is not None
                 else ChallengeOutcomeEnum.CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK
             )
-            if outcome in {
-                ChallengeOutcomeEnum.OVERRIDE_SUPPORTED_FOR_REVIEW,
-                ChallengeOutcomeEnum.DATA_CORRECTION_REQUIRED,
-            }:
+            within_support_threshold = (
+                jev_output.silent_miss_suspected.probability >= self.miss_prob_cutoff
+            )
+            if (
+                outcome
+                in {
+                    ChallengeOutcomeEnum.OVERRIDE_SUPPORTED_FOR_REVIEW,
+                    ChallengeOutcomeEnum.DATA_CORRECTION_REQUIRED,
+                }
+                and within_support_threshold
+            ):
                 action: Literal[
                     "ARCHIVE",
                     "ESCALATE_TO_CONTROLS",
@@ -140,17 +156,18 @@ class PreTradeJevAuditor:
                     "UPHOLD_BLOCK_RED",
                 ] = "ROUTE_CHALLENGE_TO_CONTROLS"
                 summary = (
-                    f"Investor challenge on {overall_status} [{outcome.value}]: "
-                    "Unstructured evidence warrants human Controls review before any "
-                    f"override or data update (P(support)={jev_output.silent_miss_suspected.probability:.2f}, "
+                    f"Supplementary unstructured feed on {overall_status} [{outcome.value}]: "
+                    "Evidence warrants human Controls review before any override or data "
+                    f"update (P(support)={jev_output.silent_miss_suspected.probability:.2f}, "
                     f"severity={jev_output.severity_rank:.2f}). Never auto-approved."
                 )
             else:
                 action = "UPHOLD_BLOCK_RED"
                 summary = (
-                    f"Investor challenge on {overall_status} [{outcome.value}]: "
-                    "Submitted challenge lacks sufficient documented justification or "
-                    f"evidence; maintaining pre-trade block (severity={jev_output.severity_rank:.2f})."
+                    f"Supplementary unstructured feed on {overall_status} [{outcome.value}]: "
+                    "Provided notes do not substantiate an override or data correction "
+                    f"under active thresholds (P(support)={jev_output.silent_miss_suspected.probability:.2f}, "
+                    f"severity={jev_output.severity_rank:.2f}); maintaining pre-trade block."
                 )
 
             return AuditDecision(
@@ -165,7 +182,7 @@ class PreTradeJevAuditor:
                 root_cause_summary=summary,
             )
 
-        # Short-circuit on unchallenged deterministic RED: OMS already blocked the breach.
+        # Short-circuit on RED only when NO unstructured feed is provided.
         if overall_status == PreTradeTrafficLight.RED.value:
             red_rules = [
                 f"{r['rule_id']} ({r['reason']})"
@@ -237,8 +254,15 @@ class PreTradeJevAuditor:
         context: UnstructuredContext,
         baseline: dict[str, Any],
     ) -> JevAuditOutput:
-        """Evaluate an investor challenge on a RED/AMBER block using offline heuristics."""
-        challenge_lower = context.investor_challenge_note.lower()
+        """Evaluate any unstructured feed on a RED/AMBER block using offline heuristics."""
+        challenge_lower = " ".join(
+            (
+                context.ips_summary,
+                context.product_memo,
+                context.advisor_note,
+                context.investor_challenge_note,
+            )
+        ).lower()
         data_fix_hits = _match_count(
             challenge_lower,
             (

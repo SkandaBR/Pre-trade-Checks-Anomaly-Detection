@@ -4,9 +4,11 @@ description: Project guardrails for WealthManagementDivision pre-trade Jev shado
 
 # Project Rules
 
-## 1. Public GitHub Anonymity
-- Never introduce `AWM`, `Asset & Wealth Management`, `JPMC`, `JPMorgan`, `Chase`, `LUMA`, `LLM Suite`, `Connect Coach`, or `AI For Tech` in code, docs, UI labels, comments, or mock data.
-- Use `WealthManagementDivision` / `Wealth Management Division`, account prefix `WMD-ACCT-*`, and repo slug `wealth-management-pretrade-jev-audit`.
+## 1. Institution-Agnostic Public Anonymity
+- Keep all code, docs, UI labels, comments, and mock data strictly **institution-agnostic**.
+- Never include any real bank, financial institution, brokerage, proprietary platform, internal program, or employee identifiers.
+- Use only the generic labels `WealthManagementDivision` / `Wealth Management Division`, account prefix `WMD-ACCT-*`, and repo slug `wealth-management-pretrade-jev-audit`.
+- Keep any concrete term blocklist strictly **local and gitignored** (e.g., `.agents/anonymity_blocklist.txt`, never committed to git or written into tracked files).
 
 ## 2. Scope Honesty
 - Only **Investment Time Horizon (`SUIT-01`)** under the **Suitability** package is currently implemented as a deterministic rule.
@@ -18,9 +20,9 @@ description: Project guardrails for WealthManagementDivision pre-trade Jev shado
 - Keep `.env.example` strictly to the 3-line template (`LLM_BASE_URL`, `LLM_MODEL_NAME`, blank `OPENROUTER_API_KEY=`).
 
 ## 4. Fail-Closed Pre-Trade Control Flow
-- `GREEN` (no challenge) -> retain silent-miss shadow audit (`ESCALATE_TO_CONTROLS` or `ARCHIVE`).
-- `RED` (no challenge) -> short-circuit as `ALREADY_BLOCKED_RED`.
-- `RED` / `AMBER` (with `investor_challenge_note`) -> evaluate challenge via Jev: route substantiated challenges to `ROUTE_CHALLENGE_TO_CONTROLS` (human sign-off required; **never** auto-approve), uphold weak pushback as `UPHOLD_BLOCK_RED`.
+- `GREEN` (with or without unstructured feed) -> retain silent-miss shadow audit (`ESCALATE_TO_CONTROLS` or `ARCHIVE`).
+- `RED` (no unstructured feed at all) -> short-circuit as `ALREADY_BLOCKED_RED`.
+- `RED` / `AMBER` (whenever **any** unstructured field is non-empty: `ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`) -> reconsider via Jev against active working thresholds: route substantiated evidence to `ROUTE_CHALLENGE_TO_CONTROLS` (human sign-off required; **never** auto-approve), uphold weak/unsubstantiated notes as `UPHOLD_BLOCK_RED`.
 
 ## 5. Git & Secret Safety
 - Never commit `.env`, `.agents/`, or `.claude/`. Avoid `git add .`; stage project files explicitly.

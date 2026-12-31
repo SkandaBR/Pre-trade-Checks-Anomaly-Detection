@@ -43,12 +43,23 @@ def test_jev_auditor_catches_silent_false_greens() -> None:
     """Default cutoffs short-circuit RED, catch 4/4 false GREENs, and archive CASE-006."""
     auditor = PreTradeJevAuditor(miss_prob_cutoff=0.25, severity_cutoff=0.60, mode="mock")
 
-    # CASE-001: Short-circuit deterministic RED
+    # CASE-001: Has unstructured feed confirming rules are accurate -> Jev reconsiders & upholds RED
     case_001 = _case_by_id("CASE-001")
     d_001 = auditor.audit_order(case_001.order, case_001.context)
     assert d_001.baseline_oms_status == "RED"
-    assert d_001.action == "ALREADY_BLOCKED_RED"
-    assert d_001.jev_output.silent_miss_suspected.value is False
+    assert d_001.action == "UPHOLD_BLOCK_RED"
+    assert d_001.jev_output.challenge_outcome is not None
+    assert (
+        d_001.jev_output.challenge_outcome.selected
+        == ChallengeOutcomeEnum.CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK
+    )
+
+    # Blank-context RED order (no unstructured feed at all) -> short-circuits as ALREADY_BLOCKED_RED
+    blank_ctx = UnstructuredContext(ips_summary="", product_memo="", advisor_note="")
+    d_blank = auditor.audit_order(case_001.order, blank_ctx)
+    assert d_blank.baseline_oms_status == "RED"
+    assert d_blank.action == "ALREADY_BLOCKED_RED"
+    assert d_blank.jev_output.silent_miss_suspected.value is False
 
     # CASE-002..CASE-005: Silent false GREENs caught & attributed
     expected_misses = {
@@ -160,3 +171,21 @@ def test_red_challenge_without_evidence_upholds_block() -> None:
         decision.jev_output.challenge_outcome.selected
         == ChallengeOutcomeEnum.CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK
     )
+
+
+def test_red_reconsidered_when_any_unstructured_field_has_evidence() -> None:
+    """Option B: Evidence in advisor_note alone (no challenge note) triggers Jev review on RED."""
+    case_001 = _case_by_id("CASE-001")
+    ctx = UnstructuredContext(
+        ips_summary="",
+        product_memo="",
+        advisor_note=(
+            "Separate cash reserve is ring-fenced and signed waiver is attached "
+            "for human Controls review."
+        ),
+        investor_challenge_note="",
+    )
+    auditor = PreTradeJevAuditor(mode="mock")
+    decision = auditor.audit_order(case_001.order, ctx)
+    assert decision.baseline_oms_status == "RED"
+    assert decision.action == "ROUTE_CHALLENGE_TO_CONTROLS"

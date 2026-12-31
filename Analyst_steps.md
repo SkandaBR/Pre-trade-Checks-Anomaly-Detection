@@ -27,8 +27,8 @@ A concise, end-to-end analyst playbook covering all three tabs in sequence.
 2. Click **`Run Suitability SUIT-01 + Jev shadow audit`**.
 3. Compare the deterministic traffic light (`GREEN` / `RED`) against Jev's action:
    - **`ESCALATE_TO_CONTROLS` / `ARCHIVE`** on `GREEN` orders (retained silent-miss shadow audit).
-   - **`ALREADY_BLOCKED_RED`** on unchallenged `RED` orders.
-   - **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required — never auto-approved)* or **`UPHOLD_BLOCK_RED`** when an investor submits a challenge note.
+   - **`ALREADY_BLOCKED_RED`** on `RED` orders with **no** unstructured text at all.
+   - **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required — never auto-approved)* or **`UPHOLD_BLOCK_RED`** on `RED`/`AMBER` orders whenever **any** unstructured field is non-empty.
 
 ---
 

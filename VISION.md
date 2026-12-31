@@ -57,9 +57,9 @@ Deterministic engines are highly accurate **given accurate structured inputs**. 
 
 Instead, Jev operates as a **sub-second System-One semantic reconciliation and challenge gate** with three fail-closed paths:
 
-1. **`GREEN` (no challenge):** Shadow-audits structured pass flags against unstructured prose to catch false `GREEN`s (**`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**).
-2. **`RED` (no challenge):** Short-circuits immediately because the deterministic rule already blocked the breach (**`ALREADY_BLOCKED_RED`**).
-3. **`RED` / `AMBER` (with `investor_challenge_note`):** Evaluates the investor's unstructured challenge evidence—routing substantiated disputes to **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required; **never** auto-approved)* and upholding weak pushback as **`UPHOLD_BLOCK_RED`**.
+1. **`GREEN` (with or without unstructured feed):** Shadow-audits structured pass flags against unstructured prose to catch false `GREEN`s (**`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**).
+2. **`RED` (no unstructured feed at all):** Short-circuits immediately because the deterministic rule already blocked the breach (**`ALREADY_BLOCKED_RED`**).
+3. **`RED` / `AMBER` (whenever *any* unstructured field is non-empty):** Reconsiders the block against active working thresholds using `ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`—routing substantiated disputes to **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required; **never** auto-approved)* and upholding weak/unsubstantiated notes as **`UPHOLD_BLOCK_RED`**.
 
 ```mermaid
 flowchart LR
@@ -86,6 +86,6 @@ flowchart LR
 | **`Score`** *(ordered rubric, normalized)* | `severity_rank` (`0.0–1.0`) | Ranks supervisory urgency so Wealth Management Division Controls and Risk teams can triage high-severity false `GREEN`s and challenges first without prompt changes or retraining. |
 
 ### Why This Architecture Fits Regulated Wealth Management Division Controls
-* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade autonomously. Unchallenged `GREEN` orders are shadow-audited for false `GREEN`s, unchallenged `RED` orders short-circuit (`ALREADY_BLOCKED_RED`), and `RED`/`AMBER` orders with an **`investor_challenge_note`** are evaluated via `ChallengeOutcomeEnum`—routing substantiated challenges to **`ROUTE_CHALLENGE_TO_CONTROLS`** (human sign-off required) and upholding weak pushback as **`UPHOLD_BLOCK_RED`**.
+* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade autonomously. `GREEN` orders are shadow-audited for false `GREEN`s, blank-context `RED` orders short-circuit (`ALREADY_BLOCKED_RED`), and `RED`/`AMBER` orders with **any** non-empty unstructured field are reconsidered via `ChallengeOutcomeEnum` against active working thresholds—routing substantiated challenges to **`ROUTE_CHALLENGE_TO_CONTROLS`** (human sign-off required) and upholding weak/unsubstantiated notes as **`UPHOLD_BLOCK_RED`**.
 * **Sub-Second & Strictly Typed:** Eliminates free-form LLM parsing fragility by emitting schema-enforced primitives (`Noul`, `Choice`, `Score`) with calibrated probabilities.
 * **Configurable Risk Appetite:** Compliance adjusts escalation cutoffs (`miss_prob_cutoff`, `severity_cutoff`) directly in configuration, producing reproducible audit snapshots aligned with Model Risk Management (MRM) expectations.
