@@ -27,34 +27,33 @@ See [VISION.md](VISION.md) for the domain architecture and [ILLUSTRATION.md](ILL
         │  • Operations:  [PLANNED] stubbed as GREEN              │
         └────────────────────────────┬────────────────────────────┘
                                      │
-              ┌──────────────────────┼──────────────────────┐
-              ▼                      ▼                      ▼
-            [RED]                 [AMBER]                [GREEN]
-    Hard Control Breach     Advisor/CSA Override    STP Execution +
-    (Blocked Pre-OMS)         (Attestation Req.)    Shadow-Audit Copy
-                                                            │
-                                                            ▼
-        ┌─────────────────────────────────────────────────────────┐
-        │  Stage 2: TypeSafe Jev System-One Gate (`JevAuditor`)   │
-        │  + [Unstructured Context: Fact Sheet / IPS / Notes]     │
-        │  • Noul:   silent_miss_suspected (bool + probability)   │
-        │  • Choice: missed_package (Suitability/Reg/Ops/None)    │
-        │  • Choice: probable_miss_reason (5-class enum)          │
-        │  • Score:  severity_rank (0.0 – 1.0)                    │
-        └────────────────────────────┬────────────────────────────┘
-                                     │
-                    ┌────────────────┴────────────────┐
-                    ▼                                 ▼
-     [P(miss) < 0.25 & Score < 0.60]   [P(miss) >= 0.25 OR Score >= 0.60]
-                    │                                 │
-                    ▼                                 ▼
-             Action: ARCHIVE              Action: ESCALATE_TO_CONTROLS
-             (Verified GREEN)             • Attach Package + Root-Cause Brief
-                                          • Log Threshold & Audit Snapshot
+              ┌──────────────────────┼──────────────────────────────┐
+              ▼                      ▼                              ▼
+    [RED: no challenge]   [RED / AMBER + challenge]      [GREEN: no challenge]
+    ALREADY_BLOCKED_RED   Jev Challenge Gate             STP Execution +
+    (Short-Circuit)       (investor_challenge_note)      Shadow-Audit Copy
+                                 │                                  │
+                     ┌───────────┴───────────┐                      ▼
+                     ▼                       ▼      ┌────────────────────────────────┐
+    ROUTE_CHALLENGE_TO_CONTROLS   UPHOLD_BLOCK_RED  │ Stage 2: Jev System-One Gate   │
+    (Human Sign-Off Req.;         (Weak Pushback)   │ • Noul:   silent_miss_suspected│
+     NEVER Auto-Approved)                           │ • Choice: missed_package       │
+                                                    │ • Choice: probable_miss_reason │
+                                                    │ • Score:  severity_rank        │
+                                                    └───────────────┬────────────────┘
+                                                                    │
+                                                    ┌───────────────┴────────────────┐
+                                                    ▼                                ▼
+                                     [P(miss) < 0.25 & Score < 0.60]  [P(miss) >= 0.25 OR Score >= 0.60]
+                                                    │                                │
+                                                    ▼                                ▼
+                                             Action: ARCHIVE              Action: ESCALATE_TO_CONTROLS
+                                             (Verified GREEN)             • Attach Package + Root-Cause Brief
+                                                                          • Log Threshold & Audit Snapshot
 ```
 
 ### Design Principles (WealthManagementDivision Controls & MRM Alignment)
-* **Fail-Closed Control Gate:** Jev never approves or overrides a trade; it only flags **`GREEN`** orders that require human/supervisory Controls review.
+* **Fail-Closed Control Gate:** Jev never approves or overrides a trade; it only flags **`GREEN`** orders for Controls review, routes substantiated **`RED`/`AMBER`** challenges to human sign-off (`ROUTE_CHALLENGE_TO_CONTROLS`), and upholds weak pushback (`UPHOLD_BLOCK_RED`).
 * **Tunable Risk Cutoffs in Code:** Compliance and Risk teams adjust `miss_prob_cutoff` (default `0.25`) and `severity_cutoff` (default `0.60`) via configuration without changing prompts or retraining.
 * **Deterministic + Semantic Separation:** Numeric limits, horizon comparisons, and statutory flags stay in pure Python (`deterministic_rules.py`); unstructured contradiction detection stays in typed Jev primitives (`jev_auditor.py`).
 * **Zero-Key Offline Parity & OpenRouter Support:** Runs end-to-end in `JEV_MODE=mock` with calibrated semantic heuristics, defaults to `openrouter` in `app.py` when `OPENROUTER_API_KEY` is configured in `.env`, and switches cleanly to `JEV_MODE=live` when `TYPESAFE_API_KEY` is configured.
