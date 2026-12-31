@@ -78,6 +78,6 @@ flowchart LR
 | **`Score`** *(ordered rubric, normalized)* | `severity_rank` (`0.0–1.0`) | Ranks supervisory urgency so Wealth Management Division Controls and Risk teams can triage high-severity false `GREEN`s first without prompt changes or retraining. |
 
 ### Why This Architecture Fits Regulated Wealth Management Division Controls
-* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade; it only surfaces `GREEN` orders that merit Controls review.
+* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade autonomously. Unchallenged `GREEN` orders are shadow-audited for false `GREEN`s, unchallenged `RED` orders short-circuit (`ALREADY_BLOCKED_RED`), and `RED`/`AMBER` orders with an **`investor_challenge_note`** are evaluated via `ChallengeOutcomeEnum`—routing substantiated challenges to **`ROUTE_CHALLENGE_TO_CONTROLS`** (human sign-off required) and upholding weak pushback as **`UPHOLD_BLOCK_RED`**.
 * **Sub-Second & Strictly Typed:** Eliminates free-form LLM parsing fragility by emitting schema-enforced primitives (`Noul`, `Choice`, `Score`) with calibrated probabilities.
 * **Configurable Risk Appetite:** Compliance adjusts escalation cutoffs (`miss_prob_cutoff`, `severity_cutoff`) directly in configuration, producing reproducible audit snapshots aligned with Model Risk Management (MRM) expectations.

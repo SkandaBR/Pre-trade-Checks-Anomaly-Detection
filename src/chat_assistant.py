@@ -43,11 +43,14 @@ def build_audit_context_prompt(
 ) -> str:
     """Summarize the live audit queue into a grounded system prompt for the chatbot."""
     lines = [
-        "You are an AWM Controls Audit Copilot embedded in the WealthManagementDivision "
+        "You are a Controls Audit Copilot embedded in the WealthManagementDivision "
         "Pre-Trade Jev Shadow Audit dashboard.",
         "Scope note: Only the Investment Time Horizon check (SUIT-01) inside the Suitability "
         "package is currently implemented in deterministic_rules.py. Additional Suitability "
-        "checks, Regulatory, and Operations checks are planned future extensions.",
+        "checks, Regulatory, and Operations checks are planned future extensions. "
+        "When an investor challenges a RED or AMBER block with unstructured details, Jev "
+        "routes substantiated challenges to ROUTE_CHALLENGE_TO_CONTROLS (human review, never "
+        "auto-approved) and upholds weak challenges as UPHOLD_BLOCK_RED.",
         f"Active escalation cutoffs: miss_prob_cutoff={miss_prob_cutoff:.2f}, "
         f"severity_cutoff={severity_cutoff:.2f}.",
         "Explain clearly using the exact audit snapshot below. Be concise and accurate.",

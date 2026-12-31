@@ -101,6 +101,11 @@ wealth-management-pretrade-jev-audit/
   3. `Missing_Product_Metadata` — Product Master field missing/defaulted (`None` or `0`) vs. Fact Sheet / KIM
   4. `Semantic_Mandate_Drift` — Unstructured IPS/jurisdiction/ESG conflict bypassing structured flags
   5. `Split_Order_Structuring` — Ticket split just below Operations supervisory/cash-control cutoff
+* **`ChallengeOutcomeEnum`**:
+  1. `No_Challenge`
+  2. `Override_Supported_For_Review` — Substantiated evidence/waiver for human Controls review
+  3. `Challenge_Insufficient_Maintain_Block` — Weak/unsubstantiated pushback; keep block active
+  4. `Data_Correction_Required` — CRM or Product Master record error identified
 
 ### Input Models
 * **`OrderPayload`**
@@ -121,6 +126,7 @@ wealth-management-pretrade-jev-audit/
   * `ips_summary: str` — Client Investment Policy Statement constraints
   * `product_memo: str` — Fund Fact Sheet / KIM / Term sheet excerpt
   * `advisor_note: str` — Recent email, CRM note, or call summary
+  * `investor_challenge_note: str = ""` — Optional unstructured dispute/evidence challenging a `RED` or `AMBER` block
 
 ### Jev Decision Primitives & Output Models
 * **`NoulResult`**: `value: bool`, `probability: float` (`0.0` to `1.0`)
@@ -130,11 +136,12 @@ wealth-management-pretrade-jev-audit/
   * `missed_package: ChoiceResult[RulePackageEnum]`
   * `probable_miss_reason: ChoiceResult[MissReasonEnum]`
   * `severity_rank: float` (`0.0` to `1.0`)
+  * `challenge_outcome: Optional[ChoiceResult[ChallengeOutcomeEnum]] = None`
 * **`AuditDecision`**:
   * `order_id: str`
   * `baseline_oms_status: str`
   * `jev_output: JevAuditOutput`
-  * `action: Literal["ARCHIVE", "ESCALATE_TO_CONTROLS", "ALREADY_BLOCKED_RED"]`
+  * `action: Literal["ARCHIVE", "ESCALATE_TO_CONTROLS", "ALREADY_BLOCKED_RED", "ROUTE_CHALLENGE_TO_CONTROLS", "UPHOLD_BLOCK_RED"]`
   * `applied_cutoffs: dict[str, float]`
   * `root_cause_summary: str`
 
@@ -157,7 +164,7 @@ wealth-management-pretrade-jev-audit/
 ### Phase 2: Deterministic Brokerage Packages & Jev Shadow-Audit Engine
 * **Deliverables:**
   * Implement the **Suitability → Investment Time Horizon (`SUIT-01`)** check as the active deterministic rule in `src/deterministic_rules.py`, keeping **Regulatory** and **Operations** (plus other Suitability rules) as `GREEN` placeholder stubs marked `planned` until future iterations add them.
-  * Implement `PreTradeJevAuditor` in `src/jev_auditor.py` running on `GREEN` orders (short-circuiting deterministic `RED` orders as `ALREADY_BLOCKED_RED`) with tunable `miss_prob_cutoff` and `severity_cutoff` in `mock`, `openrouter`, and `live` modes.
+  * Implement `PreTradeJevAuditor` in `src/jev_auditor.py` handling three fail-closed paths: `GREEN` (no challenge) silent-miss shadow audit, unchallenged `RED` short-circuit (`ALREADY_BLOCKED_RED`), and `RED`/`AMBER` with `investor_challenge_note` (`ROUTE_CHALLENGE_TO_CONTROLS` for human sign-off or `UPHOLD_BLOCK_RED`). Supports `mock`, `openrouter`, and `live` modes with tunable `miss_prob_cutoff` and `severity_cutoff`.
   * Implement `src/chat_assistant.py` for the grounded Tab 3 Audit Copilot chat using `LLM_BASE_URL`, `LLM_MODEL_NAME`, and `OPENROUTER_API_KEY` (or `LLM_API_KEY`).
 
 ### Phase 3: Verification Suite (`tests/test_pipeline.py`)

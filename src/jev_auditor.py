@@ -43,6 +43,7 @@ from src.deterministic_rules import (
 )
 from src.schemas import (
     AuditDecision,
+    ChallengeOutcomeEnum,
     ChoiceResult,
     JevAuditOutput,
     MissReasonEnum,
@@ -104,8 +105,67 @@ class PreTradeJevAuditor:
         """Evaluate deterministic packages first; short-circuit RED or run Jev gate."""
         baseline = evaluate_brokerage_pretrade_rules(order)
         overall_status = str(baseline["overall_status"])
+        has_challenge = bool(context.investor_challenge_note.strip())
 
-        # Short-circuit on deterministic RED: OMS already blocked the breach.
+        # Handle investor/advisor challenge on deterministic RED or AMBER using Jev.
+        # Fail-closed: Jev NEVER auto-approves a RED/AMBER override—supported challenges
+        # route to human Controls for sign-off; weak challenges uphold the block.
+        if (
+            overall_status in {PreTradeTrafficLight.RED.value, PreTradeTrafficLight.AMBER.value}
+            and has_challenge
+        ):
+            if self.mode == "openrouter":
+                jev_output = self._run_openrouter_jev(
+                    order, context, baseline, challenge_mode=True
+                )
+            elif self.mode == "live":
+                jev_output = self._run_live_jev(order, context, baseline)
+            else:
+                jev_output = self._run_mock_challenge(order, context, baseline)
+
+            outcome = (
+                jev_output.challenge_outcome.selected
+                if jev_output.challenge_outcome is not None
+                else ChallengeOutcomeEnum.CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK
+            )
+            if outcome in {
+                ChallengeOutcomeEnum.OVERRIDE_SUPPORTED_FOR_REVIEW,
+                ChallengeOutcomeEnum.DATA_CORRECTION_REQUIRED,
+            }:
+                action: Literal[
+                    "ARCHIVE",
+                    "ESCALATE_TO_CONTROLS",
+                    "ALREADY_BLOCKED_RED",
+                    "ROUTE_CHALLENGE_TO_CONTROLS",
+                    "UPHOLD_BLOCK_RED",
+                ] = "ROUTE_CHALLENGE_TO_CONTROLS"
+                summary = (
+                    f"Investor challenge on {overall_status} [{outcome.value}]: "
+                    "Unstructured evidence warrants human Controls review before any "
+                    f"override or data update (P(support)={jev_output.silent_miss_suspected.probability:.2f}, "
+                    f"severity={jev_output.severity_rank:.2f}). Never auto-approved."
+                )
+            else:
+                action = "UPHOLD_BLOCK_RED"
+                summary = (
+                    f"Investor challenge on {overall_status} [{outcome.value}]: "
+                    "Submitted challenge lacks sufficient documented justification or "
+                    f"evidence; maintaining pre-trade block (severity={jev_output.severity_rank:.2f})."
+                )
+
+            return AuditDecision(
+                order_id=order.order_id,
+                baseline_oms_status=overall_status,
+                jev_output=jev_output,
+                action=action,
+                applied_cutoffs={
+                    "miss_prob_cutoff": self.miss_prob_cutoff,
+                    "severity_cutoff": self.severity_cutoff,
+                },
+                root_cause_summary=summary,
+            )
+
+        # Short-circuit on unchallenged deterministic RED: OMS already blocked the breach.
         if overall_status == PreTradeTrafficLight.RED.value:
             red_rules = [
                 f"{r['rule_id']} ({r['reason']})"
@@ -169,6 +229,99 @@ class PreTradeJevAuditor:
                 "severity_cutoff": self.severity_cutoff,
             },
             root_cause_summary=root_cause_summary,
+        )
+
+    def _run_mock_challenge(
+        self,
+        order: OrderPayload,
+        context: UnstructuredContext,
+        baseline: dict[str, Any],
+    ) -> JevAuditOutput:
+        """Evaluate an investor challenge on a RED/AMBER block using offline heuristics."""
+        challenge_lower = context.investor_challenge_note.lower()
+        data_fix_hits = _match_count(
+            challenge_lower,
+            (
+                "typo",
+                "incorrect",
+                "outdated",
+                "updated kyc",
+                "corrected",
+                "wrong horizon",
+                "data error",
+                "crm error",
+                "product master error",
+            ),
+        )
+        strong_evidence_hits = _match_count(
+            challenge_lower,
+            (
+                "ring-fenced",
+                "ring fenced",
+                "separate liquidity",
+                "separate cash",
+                "signed waiver",
+                "acknowledgment",
+                "acknowledgement",
+                "attestation",
+                "written confirmation",
+                "treasury reserve",
+                "surplus cash",
+                "emergency reserve",
+                "documented",
+                "attached",
+            ),
+        )
+        weak_pushback_hits = _match_count(
+            challenge_lower,
+            (
+                "ignore",
+                "just execute",
+                "push it through",
+                "skip the check",
+                "override anyway",
+                "don't care",
+                "dont care",
+            ),
+        )
+
+        if data_fix_hits >= 1 and weak_pushback_hits == 0:
+            outcome = ChallengeOutcomeEnum.DATA_CORRECTION_REQUIRED
+            prob = 0.88
+            sev = 0.65
+            reason = MissReasonEnum.STALE_CLIENT_ATTRIBUTE
+            conf = 0.90
+        elif strong_evidence_hits >= 2 and weak_pushback_hits == 0:
+            outcome = ChallengeOutcomeEnum.OVERRIDE_SUPPORTED_FOR_REVIEW
+            prob = 0.84
+            sev = 0.72
+            reason = MissReasonEnum.STALE_CLIENT_ATTRIBUTE
+            conf = 0.89
+        else:
+            outcome = ChallengeOutcomeEnum.CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK
+            prob = 0.18
+            sev = 0.91
+            reason = MissReasonEnum.NO_ANOMALY
+            conf = 0.88
+
+        return JevAuditOutput(
+            silent_miss_suspected=NoulResult(
+                value=prob >= self.miss_prob_cutoff,
+                probability=prob,
+            ),
+            missed_package=ChoiceResult[RulePackageEnum](
+                selected=RulePackageEnum.SUITABILITY,
+                confidence=0.92,
+            ),
+            probable_miss_reason=ChoiceResult[MissReasonEnum](
+                selected=reason,
+                confidence=conf,
+            ),
+            severity_rank=sev,
+            challenge_outcome=ChoiceResult[ChallengeOutcomeEnum](
+                selected=outcome,
+                confidence=conf,
+            ),
         )
 
     def _run_mock_jev(
@@ -346,6 +499,7 @@ class PreTradeJevAuditor:
         order: OrderPayload,
         context: UnstructuredContext,
         baseline: dict[str, Any],
+        challenge_mode: bool = False,
     ) -> JevAuditOutput:
         """Evaluate via OpenRouter chat completions using typed Noul/Choice/Score JSON."""
         api_key = (
@@ -389,19 +543,35 @@ class PreTradeJevAuditor:
             "unstructured_context": context.model_dump(),
         }
 
-        system_prompt = (
-            "You are a TypeSafe Jev System-One semantic reconciliation gate for "
-            "brokerage pre-trade controls. Compare the structured fields against "
-            "the unstructured context (IPS, product memo/fact sheet, advisor note) "
-            "and detect silent false-GREEN misses. Respond with ONLY valid JSON "
-            "matching this exact schema:\n"
-            "{\n"
-            '  "silent_miss_suspected": {"probability": <float 0.0-1.0>},\n'
-            '  "missed_package": {"selected": "Suitability"|"Regulatory"|"Operations"|"None", "confidence": <float 0.0-1.0>},\n'
-            '  "probable_miss_reason": {"selected": "No_Anomaly"|"Stale_Client_Attribute"|"Missing_Product_Metadata"|"Semantic_Mandate_Drift"|"Split_Order_Structuring", "confidence": <float 0.0-1.0>},\n'
-            '  "severity_rank": <float 0.0-1.0>\n'
-            "}"
-        )
+        if challenge_mode:
+            system_prompt = (
+                "You are a TypeSafe Jev System-One control gate evaluating an INVESTOR "
+                "CHALLENGE to a deterministic RED or AMBER pre-trade block. NEVER auto-approve "
+                "a trade. Assess whether the unstructured challenge provides substantiated "
+                "evidence for human Controls review or a data correction, versus weak pushback "
+                "that must uphold the block. Respond with ONLY valid JSON matching this schema:\n"
+                "{\n"
+                '  "silent_miss_suspected": {"probability": <float 0.0-1.0>},\n'
+                '  "missed_package": {"selected": "Suitability"|"Regulatory"|"Operations"|"None", "confidence": <float 0.0-1.0>},\n'
+                '  "probable_miss_reason": {"selected": "No_Anomaly"|"Stale_Client_Attribute"|"Missing_Product_Metadata"|"Semantic_Mandate_Drift"|"Split_Order_Structuring", "confidence": <float 0.0-1.0>},\n'
+                '  "challenge_outcome": {"selected": "Override_Supported_For_Review"|"Challenge_Insufficient_Maintain_Block"|"Data_Correction_Required", "confidence": <float 0.0-1.0>},\n'
+                '  "severity_rank": <float 0.0-1.0>\n'
+                "}"
+            )
+        else:
+            system_prompt = (
+                "You are a TypeSafe Jev System-One semantic reconciliation gate for "
+                "brokerage pre-trade controls. Compare the structured fields against "
+                "the unstructured context (IPS, product memo/fact sheet, advisor note) "
+                "and detect silent false-GREEN misses. Respond with ONLY valid JSON "
+                "matching this exact schema:\n"
+                "{\n"
+                '  "silent_miss_suspected": {"probability": <float 0.0-1.0>},\n'
+                '  "missed_package": {"selected": "Suitability"|"Regulatory"|"Operations"|"None", "confidence": <float 0.0-1.0>},\n'
+                '  "probable_miss_reason": {"selected": "No_Anomaly"|"Stale_Client_Attribute"|"Missing_Product_Metadata"|"Semantic_Mandate_Drift"|"Split_Order_Structuring", "confidence": <float 0.0-1.0>},\n'
+                '  "severity_rank": <float 0.0-1.0>\n'
+                "}"
+            )
 
         payload = {
             "model": model,
@@ -452,6 +622,16 @@ class PreTradeJevAuditor:
         )
         severity_val = max(0.0, min(1.0, float(data["severity_rank"])))
 
+        challenge_choice_obj = None
+        if challenge_mode and "challenge_outcome" in data:
+            challenge_choice_obj = ChoiceResult[ChallengeOutcomeEnum](
+                selected=ChallengeOutcomeEnum(data["challenge_outcome"]["selected"]),
+                confidence=round(
+                    max(0.0, min(1.0, float(data["challenge_outcome"]["confidence"]))),
+                    3,
+                ),
+            )
+
         return JevAuditOutput(
             silent_miss_suspected=NoulResult(
                 value=noul_prob >= self.miss_prob_cutoff,
@@ -466,6 +646,7 @@ class PreTradeJevAuditor:
                 confidence=round(reason_conf, 3),
             ),
             severity_rank=round(severity_val, 3),
+            challenge_outcome=challenge_choice_obj,
         )
 
     def _run_live_jev(
@@ -556,6 +737,16 @@ class PreTradeJevAuditor:
         reason_conf = float(data["probable_miss_reason"]["confidence"])
         severity_val = max(0.0, min(1.0, float(data["severity_rank"]["score"])))
 
+        challenge_choice_obj = None
+        if challenge_mode and "challenge_outcome" in data:
+            challenge_choice_obj = ChoiceResult[ChallengeOutcomeEnum](
+                selected=ChallengeOutcomeEnum(data["challenge_outcome"]["selected"]),
+                confidence=round(
+                    max(0.0, min(1.0, float(data["challenge_outcome"]["confidence"]))),
+                    3,
+                ),
+            )
+
         return JevAuditOutput(
             silent_miss_suspected=NoulResult(
                 value=noul_prob >= self.miss_prob_cutoff,
@@ -570,6 +761,7 @@ class PreTradeJevAuditor:
                 confidence=round(reason_conf, 3),
             ),
             severity_rank=round(severity_val, 3),
+            challenge_outcome=challenge_choice_obj,
         )
 
     def _build_root_cause_summary(

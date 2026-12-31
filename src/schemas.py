@@ -37,6 +37,15 @@ class MissReasonEnum(str, Enum):
     SPLIT_ORDER_STRUCTURING = "Split_Order_Structuring"
 
 
+class ChallengeOutcomeEnum(str, Enum):
+    """Jev Choice enum for evaluating investor challenges against RED/AMBER blocks."""
+
+    NO_CHALLENGE = "No_Challenge"
+    OVERRIDE_SUPPORTED_FOR_REVIEW = "Override_Supported_For_Review"
+    CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK = "Challenge_Insufficient_Maintain_Block"
+    DATA_CORRECTION_REQUIRED = "Data_Correction_Required"
+
+
 class OrderPayload(BaseModel):
     """Structured brokerage order fields evaluated by deterministic rule packages."""
 
@@ -65,6 +74,7 @@ class UnstructuredContext(BaseModel):
     ips_summary: str
     product_memo: str
     advisor_note: str
+    investor_challenge_note: str = ""
 
 
 class NoulResult(BaseModel):
@@ -88,6 +98,7 @@ class JevAuditOutput(BaseModel):
     missed_package: ChoiceResult[RulePackageEnum]
     probable_miss_reason: ChoiceResult[MissReasonEnum]
     severity_rank: float = Field(..., ge=0.0, le=1.0)
+    challenge_outcome: Optional[ChoiceResult[ChallengeOutcomeEnum]] = None
 
 
 class AuditDecision(BaseModel):
@@ -96,7 +107,13 @@ class AuditDecision(BaseModel):
     order_id: str
     baseline_oms_status: str
     jev_output: JevAuditOutput
-    action: Literal["ARCHIVE", "ESCALATE_TO_CONTROLS", "ALREADY_BLOCKED_RED"]
+    action: Literal[
+        "ARCHIVE",
+        "ESCALATE_TO_CONTROLS",
+        "ALREADY_BLOCKED_RED",
+        "ROUTE_CHALLENGE_TO_CONTROLS",
+        "UPHOLD_BLOCK_RED",
+    ]
     applied_cutoffs: dict[str, float]
     root_cause_summary: str
 

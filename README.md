@@ -16,13 +16,18 @@ When structured data is clean, `SUIT-01` blocks horizon breaches reliably (e.g.,
 
 ## Neuro-Symbolic Architecture
 
-1. **Stage 1 — Deterministic Brokerage Packages (`src/deterministic_rules.py`):** Evaluates `SUIT-01` under `Suitability` (`Regulatory` and `Operations` are `GREEN` stubs marked `planned`). **`RED`** orders short-circuit immediately (`ALREADY_BLOCKED_RED`).
-2. **Stage 2 — TypeSafe Jev System-One Gate (`src/jev_auditor.py`):** Shadow-audits `GREEN` (and `AMBER`) orders against unstructured context using strictly typed primitives:
-   - **`Noul`**: `silent_miss_suspected` (`bool` + calibrated probability)
-   - **`Choice`**: `missed_package` (`Suitability` | `Regulatory` | `Operations` | `None`)
-   - **`Choice`**: `probable_miss_reason` (`No_Anomaly` | `Stale_Client_Attribute` | `Missing_Product_Metadata` | `Semantic_Mandate_Drift` | `Split_Order_Structuring`)
-   - **`Score`**: `severity_rank` (`0.0` – `1.0`)
-3. **Configurable Control Gate:** Escalates to `ESCALATE_TO_CONTROLS` when `P(miss) >= miss_prob_cutoff` (default `0.25`) **or** `severity_rank >= severity_cutoff` (default `0.60`); otherwise archives as `ARCHIVE`.
+1. **Stage 1 — Deterministic Brokerage Packages (`src/deterministic_rules.py`):** Evaluates `SUIT-01` under `Suitability` (`Regulatory` and `Operations` are `GREEN` stubs marked `planned`).
+2. **Stage 2 — TypeSafe Jev System-One Gate (`src/jev_auditor.py`):**
+   - **`GREEN` (no challenge):** Retained silent-miss shadow audit → **`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**.
+   - **`RED` (no challenge):** Short-circuits immediately → **`ALREADY_BLOCKED_RED`**.
+   - **`RED` / `AMBER` (with `investor_challenge_note`):** Evaluates the investor's unstructured challenge using typed primitives (`Noul`, `Choice`, `Score`, plus `challenge_outcome: ChallengeOutcomeEnum`). Substantiated evidence or data-correction notes route to **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required — **never** auto-approved)*; weak pushback returns **`UPHOLD_BLOCK_RED`**.
+   - Primitives:
+     - **`Noul`**: `silent_miss_suspected` (`bool` + calibrated probability)
+     - **`Choice`**: `missed_package` (`Suitability` | `Regulatory` | `Operations` | `None`)
+     - **`Choice`**: `probable_miss_reason` (`No_Anomaly` | `Stale_Client_Attribute` | `Missing_Product_Metadata` | `Semantic_Mandate_Drift` | `Split_Order_Structuring`)
+     - **`Choice`**: `challenge_outcome` (`No_Challenge` | `Override_Supported_For_Review` | `Challenge_Insufficient_Maintain_Block` | `Data_Correction_Required`)
+     - **`Score`**: `severity_rank` (`0.0` – `1.0`)
+3. **Configurable Control Gate:** For `GREEN` audits, escalates to `ESCALATE_TO_CONTROLS` when `P(miss) >= miss_prob_cutoff` (default `0.25`) **or** `severity_rank >= severity_cutoff` (default `0.60`); otherwise archives as `ARCHIVE`.
 4. **Controls Audit Copilot (`src/chat_assistant.py`):** Embedded chat tab (`Tab 3`) grounded in the live audit queue snapshot (`SUIT-01` outcomes, active cutoffs, and Jev's `Noul`/`Choice`/`Score` verdicts).
 
 ## Project Structure
@@ -42,8 +47,8 @@ wealth-management-pretrade-jev-audit/
 │   ├── jev_auditor.py         # Jev shadow-audit gate (mock, openrouter, live) + .env loader
 │   ├── chat_assistant.py      # OpenAI-compatible chat helper for Tab 3 Audit Copilot
 │   └── data/mock_cases.py     # 6 brokerage scenarios (1 RED, 4 false GREENs, 1 true GREEN)
-└── tests/
-    └── test_pipeline.py       # Pytest verification suite
+├── tests/
+│   └── test_pipeline.py       # Pytest verification suite (7 tests incl. RED challenge paths)
 ```
 
 ## Quickstart

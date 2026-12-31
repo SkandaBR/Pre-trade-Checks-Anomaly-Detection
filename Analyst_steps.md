@@ -22,10 +22,13 @@ A concise, end-to-end analyst playbook covering all three tabs in sequence.
 
 ---
 
-## Step 2 — Tab 2: Live Mutual Fund / Custom Order Sandbox *(Test "What-If" Cases)*
-1. Pick a scenario from **`Simulate unstructured detailing preset`**—or type your own order numbers, fund fact sheet excerpt, and advisor note.
+## Step 2 — Tab 2: Live Mutual Fund / Custom Order Sandbox *(Test "What-If" & Challenge Cases)*
+1. Pick a scenario from **`Simulate unstructured detailing preset`**—including the two **`RED` investor challenge** presets (*supported ring-fenced cash/waiver* vs. *weak pushback*)—or type your own order numbers, fact sheet excerpt, advisor note, and optional **`Investor challenge note`**.
 2. Click **`Run Suitability SUIT-01 + Jev shadow audit`**.
-3. Compare the deterministic traffic light (`GREEN` / `RED`) against Jev's decision to validate edge cases before updating rules, thresholds, or client records.
+3. Compare the deterministic traffic light (`GREEN` / `RED`) against Jev's action:
+   - **`ESCALATE_TO_CONTROLS` / `ARCHIVE`** on `GREEN` orders (retained silent-miss shadow audit).
+   - **`ALREADY_BLOCKED_RED`** on unchallenged `RED` orders.
+   - **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required — never auto-approved)* or **`UPHOLD_BLOCK_RED`** when an investor submits a challenge note.
 
 ---
 

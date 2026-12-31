@@ -268,3 +268,4 @@ A newly onboarded thematic fund enters the Product Master with `product_recommen
 | :--- | :--- | :--- |
 | **Deterministic Rule Engine** | Exact arithmetic & policy thresholds (`2 < 5 → RED`) | Fast, exact, repeatable when structured data is clean |
 | **TypeSafe Jev Shadow Audit** | Semantic reconciliation of `GREEN` orders against prose | Catches **stale CRM records** (Scenario B) and **missing/defaulted Product Master metadata** (Scenario C) before settlement |
+| **TypeSafe Jev Challenge Gate** | Evaluates `investor_challenge_note` on `RED` / `AMBER` blocks | Routes substantiated waivers/evidence to **`ROUTE_CHALLENGE_TO_CONTROLS`** (human sign-off) and upholds weak pushback as **`UPHOLD_BLOCK_RED`** |
