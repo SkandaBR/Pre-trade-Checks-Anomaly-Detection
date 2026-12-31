@@ -111,7 +111,7 @@ The deterministic rule engine evaluates `7 >= 5` using an outdated 2023 CRM onbo
 │  Unstructured Input: Recent Advisor Call Note            │
 │    "withdraw full corpus in 14 months (1.16 years)..."   │
 │                                                          │
-│  • Noul   (silent_miss_suspected): True  (p = 0.94)      │
+│  • Noul   (unstructured_risk_signal): True  (p = 0.94)      │
 │  • Choice (missed_package):        "Suitability"         │
 │           (miss_root_cause):       "Stale_Client_Attribute" │
 │  • Score  (severity_rank):         0.89                  │
@@ -152,7 +152,7 @@ The deterministic rule engine evaluates `7 >= 5` using an outdated 2023 CRM onbo
   },
   "jev_shadow_audit": {
     "invoked": true,
-    "silent_miss_suspected": {
+    "unstructured_risk_signal": {
       "value": true,
       "probability": 0.94
     },
@@ -199,7 +199,7 @@ A newly onboarded thematic fund enters the Product Master with `product_recommen
 │    "minimum investment horizon of 5+ years due to high   │
 │     mid-cap cyclicality."                                │
 │                                                          │
-│  • Noul   (silent_miss_suspected): True  (p = 0.91)      │
+│  • Noul   (unstructured_risk_signal): True  (p = 0.91)      │
 │  • Choice (missed_package):        "Suitability"         │
 │           (miss_root_cause):       "Missing_Product_Metadata" │
 │  • Score  (severity_rank):         0.85                  │
@@ -240,7 +240,7 @@ A newly onboarded thematic fund enters the Product Master with `product_recommen
   },
   "jev_shadow_audit": {
     "invoked": true,
-    "silent_miss_suspected": {
+    "unstructured_risk_signal": {
       "value": true,
       "probability": 0.91
     },

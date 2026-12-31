@@ -70,7 +70,7 @@ def build_audit_context_prompt(
             f"client_h={case.order.client_investment_horizon_years}, "
             f"prod_h={case.order.product_recommended_horizon_years}): "
             f"OMS={baseline['overall_status']}{ml_tag}, "
-            f"Noul P(miss)={jev.silent_miss_suspected.probability:.2f}, "
+            f"Noul P(risk)={jev.unstructured_risk_signal.probability:.2f}, "
             f"missed_package={jev.missed_package.selected.value}, "
             f"reason={jev.probable_miss_reason.selected.value}, "
             f"score={jev.severity_rank:.2f}, "

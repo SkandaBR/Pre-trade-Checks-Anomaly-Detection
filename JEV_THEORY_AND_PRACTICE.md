@@ -25,7 +25,7 @@ Every Jev evaluation takes a structured `state` (order attributes + rule outcome
 
 | Primitive | Shape of Question | Return Payload | Role in This Repository |
 | :--- | :--- | :--- | :--- |
-| **`Noul`** *(boolean probability)* | Yes/No proposition where the probability *is* the signal | `value: bool`, `probability: float (0.0–1.0)` | **`silent_miss_suspected`** — calibrated probability that unstructured text contradicts `GREEN` pass flags or supports reconsidering a `RED`/`AMBER` outcome |
+| **`Noul`** *(boolean probability)* | Yes/No proposition where the probability *is* the signal | `value: bool`, `probability: float (0.0–1.0)` | **`unstructured_risk_signal`** — calibrated probability that unstructured text contradicts `GREEN` pass flags or supports reconsidering a `RED`/`AMBER` outcome |
 | **`Choice`** *(unordered enum)* | Select one option from a fixed, predefined set | `selected: Enum`, `confidence: float (0.0–1.0)` | **`missed_package`** (`Suitability` \| `Regulatory` \| `Operations` \| `None`), **`probable_miss_reason`** (5-class enum), and **`challenge_outcome`** (`ChallengeOutcomeEnum`) |
 | **`Score`** *(ordered rubric, mapped to 0/1/2)* | Place content along a graded progression | `severity_rank: float (0.0–1.0)` → **`0 / 1 / 2`** | Displayed as **`Urgency Score`** (`<0.35` = `0 None`, `0.35–0.69` = `1 Medium`, `≥0.70` = `2 High`) so Controls triage urgent discrepancies first |
 
@@ -61,7 +61,7 @@ See [ILLUSTRATION](ILLUSTRATION) for full Scenarios A/B/C. On `CASE-002` (CRM `7
   "order_id": "CASE-002",
   "baseline_oms_status": "GREEN",
   "jev_output": {
-    "silent_miss_suspected": { "value": true, "probability": 0.85 },
+    "unstructured_risk_signal": { "value": true, "probability": 0.85 },
     "missed_package": { "selected": "Suitability", "confidence": 0.90 },
     "probable_miss_reason": { "selected": "Stale_Client_Attribute", "confidence": 0.95 },
     "severity_rank": 0.80

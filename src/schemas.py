@@ -94,7 +94,7 @@ class ChoiceResult(BaseModel, Generic[T]):
 class JevAuditOutput(BaseModel):
     """Combined typed output from the TypeSafe Jev System-One gate."""
 
-    silent_miss_suspected: NoulResult
+    unstructured_risk_signal: NoulResult
     missed_package: ChoiceResult[RulePackageEnum]
     probable_miss_reason: ChoiceResult[MissReasonEnum]
     severity_rank: float = Field(..., ge=0.0, le=1.0)

@@ -59,7 +59,7 @@ def test_jev_auditor_catches_silent_false_greens() -> None:
     d_blank = auditor.audit_order(case_001.order, blank_ctx)
     assert d_blank.baseline_oms_status == "RED"
     assert d_blank.action == "ALREADY_BLOCKED_RED"
-    assert d_blank.jev_output.silent_miss_suspected.value is False
+    assert d_blank.jev_output.unstructured_risk_signal.value is False
 
     # CASE-002..CASE-005: Silent false GREENs caught & attributed
     expected_misses = {
@@ -73,7 +73,7 @@ def test_jev_auditor_catches_silent_false_greens() -> None:
         decision = auditor.audit_order(case.order, case.context)
         assert decision.baseline_oms_status == "GREEN"
         assert decision.action == "ESCALATE_TO_CONTROLS", case_id
-        assert decision.jev_output.silent_miss_suspected.value is True, case_id
+        assert decision.jev_output.unstructured_risk_signal.value is True, case_id
         assert decision.jev_output.missed_package.selected == expected_pkg, case_id
         assert decision.jev_output.probable_miss_reason.selected == expected_reason, case_id
         assert decision.root_cause_summary.strip() != ""
@@ -87,7 +87,7 @@ def test_jev_auditor_catches_silent_false_greens() -> None:
     d_006 = auditor.audit_order(case_006.order, case_006.context)
     assert d_006.baseline_oms_status == "GREEN"
     assert d_006.action == "ARCHIVE"
-    assert d_006.jev_output.silent_miss_suspected.value is False
+    assert d_006.jev_output.unstructured_risk_signal.value is False
     assert d_006.jev_output.missed_package.selected == RulePackageEnum.NONE
     assert d_006.jev_output.probable_miss_reason.selected == MissReasonEnum.NO_ANOMALY
 
@@ -102,13 +102,13 @@ def test_dynamic_threshold_tuning_without_prompt_changes() -> None:
         case = _case_by_id(case_id)
         decision = relaxed.audit_order(case.order, case.context)
         assert decision.action == "ARCHIVE", case_id
-        assert decision.jev_output.silent_miss_suspected.value is False
+        assert decision.jev_output.unstructured_risk_signal.value is False
 
     # Under ultra-low cutoffs, even the clean CASE-006 escalates due to higher sensitivity
     case_006 = _case_by_id("CASE-006")
     strict_clean = strict.audit_order(case_006.order, case_006.context)
     assert strict_clean.action == "ESCALATE_TO_CONTROLS"
-    assert strict_clean.jev_output.silent_miss_suspected.value is True
+    assert strict_clean.jev_output.unstructured_risk_signal.value is True
 
 
 def test_live_mode_requires_api_key(monkeypatch: pytest.MonkeyPatch) -> None:

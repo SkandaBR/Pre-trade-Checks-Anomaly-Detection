@@ -34,7 +34,7 @@ Instead of replacing deterministic **Suitability**, **Regulatory**, and **Operat
     ┌─────────┴──────────────────────┐                               │
     ▼ No (all fields empty)          ▼ Yes (any non-empty field)     │
 Log Deterministic Outcome As-Is  Step 3: TypeSafe Jev Gate           │
-(ARCHIVE / ALREADY_BLOCKED_RED)  • Noul:   silent_miss_suspected     │
+(ARCHIVE / ALREADY_BLOCKED_RED)  • Noul:   unstructured_risk_signal     │
                                  • Choice: missed_package            │
                                  • Choice: probable_miss_reason      │
                                  • Choice: challenge_outcome (R/A)   │
@@ -129,7 +129,7 @@ wealth-management-pretrade-jev-audit/
 * **`NoulResult`**: `value: bool`, `probability: float` (`0.0` to `1.0`)
 * **`ChoiceResult[T]`**: `selected: T`, `confidence: float` (`0.0` to `1.0`)
 * **`JevAuditOutput`**:
-  * `silent_miss_suspected: NoulResult`
+  * `unstructured_risk_signal: NoulResult`
   * `missed_package: ChoiceResult[RulePackageEnum]`
   * `probable_miss_reason: ChoiceResult[MissReasonEnum]`
   * `severity_rank: float` (`0.0` to `1.0`)

@@ -138,7 +138,7 @@ class PreTradeJevAuditor:
                 else ChallengeOutcomeEnum.CHALLENGE_INSUFFICIENT_MAINTAIN_BLOCK
             )
             within_support_threshold = (
-                jev_output.silent_miss_suspected.probability >= self.miss_prob_cutoff
+                jev_output.unstructured_risk_signal.probability >= self.miss_prob_cutoff
             )
             if (
                 outcome
@@ -158,7 +158,7 @@ class PreTradeJevAuditor:
                 summary = (
                     f"Supplementary unstructured feed on {overall_status} [{outcome.value}]: "
                     "Evidence warrants human Controls review before any override or data "
-                    f"update (P(support)={jev_output.silent_miss_suspected.probability:.2f}, "
+                    f"update (P(support)={jev_output.unstructured_risk_signal.probability:.2f}, "
                     f"severity={jev_output.severity_rank:.2f}). Never auto-approved."
                 )
             else:
@@ -166,7 +166,7 @@ class PreTradeJevAuditor:
                 summary = (
                     f"Supplementary unstructured feed on {overall_status} [{outcome.value}]: "
                     "Provided notes do not substantiate an override or data correction "
-                    f"under active thresholds (P(support)={jev_output.silent_miss_suspected.probability:.2f}, "
+                    f"under active thresholds (P(support)={jev_output.unstructured_risk_signal.probability:.2f}, "
                     f"severity={jev_output.severity_rank:.2f}); maintaining pre-trade block."
                 )
 
@@ -193,7 +193,7 @@ class PreTradeJevAuditor:
                 order_id=order.order_id,
                 baseline_oms_status=overall_status,
                 jev_output=JevAuditOutput(
-                    silent_miss_suspected=NoulResult(value=False, probability=0.0),
+                    unstructured_risk_signal=NoulResult(value=False, probability=0.0),
                     missed_package=ChoiceResult[RulePackageEnum](
                         selected=RulePackageEnum.NONE,
                         confidence=1.0,
@@ -223,7 +223,7 @@ class PreTradeJevAuditor:
             jev_output = self._run_mock_jev(order, context, baseline)
 
         escalate = (
-            jev_output.silent_miss_suspected.probability >= self.miss_prob_cutoff
+            jev_output.unstructured_risk_signal.probability >= self.miss_prob_cutoff
             or jev_output.severity_rank >= self.severity_cutoff
         )
         action: Literal["ARCHIVE", "ESCALATE_TO_CONTROLS"] = (
@@ -329,7 +329,7 @@ class PreTradeJevAuditor:
             conf = 0.88
 
         return JevAuditOutput(
-            silent_miss_suspected=NoulResult(
+            unstructured_risk_signal=NoulResult(
                 value=prob >= self.miss_prob_cutoff,
                 probability=prob,
             ),
@@ -369,7 +369,7 @@ class PreTradeJevAuditor:
         ):
             prob = 0.91
             return JevAuditOutput(
-                silent_miss_suspected=NoulResult(
+                unstructured_risk_signal=NoulResult(
                     value=prob >= self.miss_prob_cutoff,
                     probability=prob,
                 ),
@@ -414,7 +414,7 @@ class PreTradeJevAuditor:
         if horizon_contradiction or profile_contradiction:
             prob = 0.94 if (horizon_contradiction and liquidity_cues >= 1) else 0.92
             return JevAuditOutput(
-                silent_miss_suspected=NoulResult(
+                unstructured_risk_signal=NoulResult(
                     value=prob >= self.miss_prob_cutoff,
                     probability=prob,
                 ),
@@ -451,7 +451,7 @@ class PreTradeJevAuditor:
         if (not order.is_restricted_issuer and ips_exclusion and memo_restricted_exposure) or reg_cross_border_conflict:
             prob = 0.89
             return JevAuditOutput(
-                silent_miss_suspected=NoulResult(
+                unstructured_risk_signal=NoulResult(
                     value=prob >= self.miss_prob_cutoff,
                     probability=prob,
                 ),
@@ -485,7 +485,7 @@ class PreTradeJevAuditor:
         if near_cutoff and split_cues >= 2:
             prob = 0.87
             return JevAuditOutput(
-                silent_miss_suspected=NoulResult(
+                unstructured_risk_signal=NoulResult(
                     value=prob >= self.miss_prob_cutoff,
                     probability=prob,
                 ),
@@ -503,7 +503,7 @@ class PreTradeJevAuditor:
         # 5. Clean verified GREEN order
         clean_prob = 0.06
         return JevAuditOutput(
-            silent_miss_suspected=NoulResult(
+            unstructured_risk_signal=NoulResult(
                 value=clean_prob >= self.miss_prob_cutoff,
                 probability=clean_prob,
             ),
@@ -575,7 +575,7 @@ class PreTradeJevAuditor:
                 "evidence for human Controls review or a data correction, versus weak pushback "
                 "that must uphold the block. Respond with ONLY valid JSON matching this schema:\n"
                 "{\n"
-                '  "silent_miss_suspected": {"probability": <float 0.0-1.0>},\n'
+                '  "unstructured_risk_signal": {"probability": <float 0.0-1.0>},\n'
                 '  "missed_package": {"selected": "Suitability"|"Regulatory"|"Operations"|"None", "confidence": <float 0.0-1.0>},\n'
                 '  "probable_miss_reason": {"selected": "No_Anomaly"|"Stale_Client_Attribute"|"Missing_Product_Metadata"|"Semantic_Mandate_Drift"|"Split_Order_Structuring", "confidence": <float 0.0-1.0>},\n'
                 '  "challenge_outcome": {"selected": "Override_Supported_For_Review"|"Challenge_Insufficient_Maintain_Block"|"Data_Correction_Required", "confidence": <float 0.0-1.0>},\n'
@@ -590,7 +590,7 @@ class PreTradeJevAuditor:
                 "and detect silent false-GREEN misses. Respond with ONLY valid JSON "
                 "matching this exact schema:\n"
                 "{\n"
-                '  "silent_miss_suspected": {"probability": <float 0.0-1.0>},\n'
+                '  "unstructured_risk_signal": {"probability": <float 0.0-1.0>},\n'
                 '  "missed_package": {"selected": "Suitability"|"Regulatory"|"Operations"|"None", "confidence": <float 0.0-1.0>},\n'
                 '  "probable_miss_reason": {"selected": "No_Anomaly"|"Stale_Client_Attribute"|"Missing_Product_Metadata"|"Semantic_Mandate_Drift"|"Split_Order_Structuring", "confidence": <float 0.0-1.0>},\n'
                 '  "severity_rank": <float 0.0-1.0>\n'
@@ -636,7 +636,7 @@ class PreTradeJevAuditor:
             ) from exc
 
         noul_prob = max(
-            0.0, min(1.0, float(data["silent_miss_suspected"]["probability"]))
+            0.0, min(1.0, float(data["unstructured_risk_signal"]["probability"]))
         )
         pkg_choice = RulePackageEnum(data["missed_package"]["selected"])
         pkg_conf = max(0.0, min(1.0, float(data["missed_package"]["confidence"])))
@@ -657,7 +657,7 @@ class PreTradeJevAuditor:
             )
 
         return JevAuditOutput(
-            silent_miss_suspected=NoulResult(
+            unstructured_risk_signal=NoulResult(
                 value=noul_prob >= self.miss_prob_cutoff,
                 probability=round(noul_prob, 3),
             ),
@@ -708,7 +708,7 @@ class PreTradeJevAuditor:
         payload = {
             "state": structured_state,
             "questions": {
-                "silent_miss_suspected": {
+                "unstructured_risk_signal": {
                     "type": "noul",
                     "prompt": (
                         "Does the unstructured context (Client Mandate, product memo, advisor note) "
@@ -754,7 +754,7 @@ class PreTradeJevAuditor:
         except urllib.error.URLError as exc:
             raise RuntimeError(f"Live TypeSafe Jev request failed: {exc}") from exc
 
-        noul_prob = float(data["silent_miss_suspected"]["noul"])
+        noul_prob = float(data["unstructured_risk_signal"]["noul"])
         pkg_choice = RulePackageEnum(data["missed_package"]["choice"])
         pkg_conf = float(data["missed_package"]["confidence"])
         reason_choice = MissReasonEnum(data["probable_miss_reason"]["choice"])
@@ -772,7 +772,7 @@ class PreTradeJevAuditor:
             )
 
         return JevAuditOutput(
-            silent_miss_suspected=NoulResult(
+            unstructured_risk_signal=NoulResult(
                 value=noul_prob >= self.miss_prob_cutoff,
                 probability=round(noul_prob, 3),
             ),
@@ -797,7 +797,7 @@ class PreTradeJevAuditor:
     ) -> str:
         pkg = jev_output.missed_package.selected
         reason = jev_output.probable_miss_reason.selected
-        prob = jev_output.silent_miss_suspected.probability
+        prob = jev_output.unstructured_risk_signal.probability
         sev = jev_output.severity_rank
 
         if action == "ARCHIVE":

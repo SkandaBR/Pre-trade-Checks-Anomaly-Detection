@@ -401,7 +401,7 @@ with tab_queue:
                 "Regulatory": _light_badge(pkg["Regulatory"]),
                 "Operations": _light_badge(pkg["Operations"]),
                 "Risk attributed from Enrichment Fact Data": f"{ml_score['anomaly_probability']:.2f} ({ml_score['risk_band']})",
-                "Risk probability value from unstructured data feed": f"{jev.silent_miss_suspected.probability:.2f}",
+                "Risk probability value from unstructured data feed": f"{jev.unstructured_risk_signal.probability:.2f}",
                 "Missed Package": jev.missed_package.selected.value,
                 "Root Cause": jev.probable_miss_reason.selected.value,
                 "Urgency Score": _urgency_level(jev.severity_rank),
@@ -458,7 +458,7 @@ with tab_queue:
         st.markdown("### What Jev System-One found")
         jev = sel_decision.jev_output
         j1, j2, j3 = st.columns(3)
-        j1.metric("Risk probability value from unstructured data feed", f"{jev.silent_miss_suspected.probability:.2f}")
+        j1.metric("Risk probability value from unstructured data feed", f"{jev.unstructured_risk_signal.probability:.2f}")
         j2.metric("Missed package", jev.missed_package.selected.value)
         j3.metric("Urgency Score", _urgency_level(jev.severity_rank))
 
