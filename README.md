@@ -17,10 +17,11 @@ When structured data is clean, `SUIT-01` blocks horizon breaches reliably (e.g.,
 ## Neuro-Symbolic Architecture
 
 1. **Stage 1 — Deterministic Brokerage Packages (`src/deterministic_rules.py`):** Evaluates `SUIT-01` under `Suitability` (`Regulatory` and `Operations` are `GREEN` stubs marked `planned`).
-2. **Stage 2 — TypeSafe Jev System-One Gate (`src/jev_auditor.py`):**
-   - **`GREEN` (with or without unstructured feed):** Retained silent-miss shadow audit → **`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**.
-   - **`RED` (no unstructured feed at all):** Short-circuits immediately → **`ALREADY_BLOCKED_RED`**.
-   - **`RED` / `AMBER` (whenever *any* unstructured field is non-empty — `ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`):** Reconsidered by Jev against active working thresholds using typed primitives (`Noul`, `Choice`, `Score`, plus `challenge_outcome: ChallengeOutcomeEnum`). Substantiated evidence or data-correction notes route to **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required — **never** auto-approved)*; weak or unsubstantiated notes return **`UPHOLD_BLOCK_RED`**.
+2. **Stage 2 — TypeSafe Jev System-One Gate (`src/jev_auditor.py`):** Applies one uniform audit rule to **every** outcome (`GREEN`, `AMBER`, and `RED`)—protecting against both sides of the banking "double whammy" (the **investor** challenging a block and the **auditor** looking for missed risks):
+   - **No unstructured text at all:** The deterministic outcome stands and is logged as-is (no wasted call with nothing extra to read).
+   - **Any unstructured text present** (`ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`): **Jev always reviews it** against active working thresholds:
+     - On **`GREEN`** → `ESCALATE_TO_CONTROLS` or `ARCHIVE` (catches silent false `GREEN`s).
+     - On **`RED` / `AMBER`** → `ROUTE_CHALLENGE_TO_CONTROLS` *(human sign-off required — **never** auto-approved)* or `UPHOLD_BLOCK_RED`.
    - Primitives:
      - **`Noul`**: `silent_miss_suspected` (`bool` + calibrated probability)
      - **`Choice`**: `missed_package` (`Suitability` | `Regulatory` | `Operations` | `None`)

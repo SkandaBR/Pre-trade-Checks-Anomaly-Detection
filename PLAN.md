@@ -163,7 +163,7 @@ wealth-management-pretrade-jev-audit/
 ### Phase 2: Deterministic Brokerage Packages & Jev Shadow-Audit Engine
 * **Deliverables:**
   * Implement the **Suitability → Investment Time Horizon (`SUIT-01`)** check as the active deterministic rule in `src/deterministic_rules.py`, keeping **Regulatory** and **Operations** (plus other Suitability rules) as `GREEN` placeholder stubs marked `planned` until future iterations add them.
-  * Implement `PreTradeJevAuditor` in `src/jev_auditor.py` handling three fail-closed paths: `GREEN` silent-miss shadow audit, blank-context `RED` short-circuit (`ALREADY_BLOCKED_RED`), and `RED`/`AMBER` with **any** non-empty unstructured field (`ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`) reconsidered against active thresholds (`ROUTE_CHALLENGE_TO_CONTROLS` for human sign-off or `UPHOLD_BLOCK_RED`). Supports `mock`, `openrouter`, and `live` modes.
+  * Implement `PreTradeJevAuditor` in `src/jev_auditor.py` applying one uniform 3-step audit rule across `GREEN`, `AMBER`, and `RED`: log deterministic outcome as-is when all text fields are empty, and always run Jev against active thresholds whenever **any** unstructured field (`ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`) is non-empty (`ESCALATE_TO_CONTROLS` / `ARCHIVE` for `GREEN`; `ROUTE_CHALLENGE_TO_CONTROLS` for human sign-off or `UPHOLD_BLOCK_RED` for `RED`/`AMBER`). Supports `mock`, `openrouter`, and `live` modes.
   * Implement `src/chat_assistant.py` for the grounded Tab 3 Audit Copilot chat using `LLM_BASE_URL`, `LLM_MODEL_NAME`, and `OPENROUTER_API_KEY` (or `LLM_API_KEY`).
 
 ### Phase 3: Verification Suite (`tests/test_pipeline.py`)

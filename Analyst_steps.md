@@ -25,10 +25,9 @@ A concise, end-to-end analyst playbook covering all three tabs in sequence.
 ## Step 2 — Tab 2: Live Mutual Fund / Custom Order Sandbox *(Test "What-If" & Challenge Cases)*
 1. Pick a scenario from **`Simulate unstructured detailing preset`**—including the two **`RED` investor challenge** presets (*supported ring-fenced cash/waiver* vs. *weak pushback*)—or type your own order numbers, fact sheet excerpt, advisor note, and optional **`Investor challenge note`**.
 2. Click **`Run Suitability SUIT-01 + Jev shadow audit`**.
-3. Compare the deterministic traffic light (`GREEN` / `RED`) against Jev's action:
-   - **`ESCALATE_TO_CONTROLS` / `ARCHIVE`** on `GREEN` orders (retained silent-miss shadow audit).
-   - **`ALREADY_BLOCKED_RED`** on `RED` orders with **no** unstructured text at all.
-   - **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required — never auto-approved)* or **`UPHOLD_BLOCK_RED`** on `RED`/`AMBER` orders whenever **any** unstructured field is non-empty.
+3. Every outcome (`GREEN`, `AMBER`, `RED`) follows the same uniform audit rule:
+   - **No unstructured text at all** → deterministic outcome stands and is logged (`ARCHIVE` / `ALREADY_BLOCKED_RED`).
+   - **Any unstructured text present** → Jev reviews it against active cutoffs: **`ESCALATE_TO_CONTROLS` / `ARCHIVE`** on `GREEN`, or **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off — never auto-approved)* / **`UPHOLD_BLOCK_RED`** on `RED`/`AMBER`.
 
 ---
 

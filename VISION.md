@@ -55,11 +55,13 @@ Deterministic engines are highly accurate **given accurate structured inputs**. 
 
 **Jev does not replace `RED` / `AMBER` / `GREEN` rule math.** All deterministic checks remain authoritative, transparent, and auditable in their respective packages.
 
-Instead, Jev operates as a **sub-second System-One semantic reconciliation and challenge gate** with three fail-closed paths:
+Instead, Jev applies **one uniform fail-closed audit rule** across **`GREEN`**, **`AMBER`**, and **`RED`**—addressing both sides of the banking "double whammy" (the **investor** challenging a block on one side, and the **auditor** inspecting for missed risks on the other):
 
-1. **`GREEN` (with or without unstructured feed):** Shadow-audits structured pass flags against unstructured prose to catch false `GREEN`s (**`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**).
-2. **`RED` (no unstructured feed at all):** Short-circuits immediately because the deterministic rule already blocked the breach (**`ALREADY_BLOCKED_RED`**).
-3. **`RED` / `AMBER` (whenever *any* unstructured field is non-empty):** Reconsiders the block against active working thresholds using `ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`—routing substantiated disputes to **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required; **never** auto-approved)* and upholding weak/unsubstantiated notes as **`UPHOLD_BLOCK_RED`**.
+1. **Deterministic rules run first** and record `GREEN`, `AMBER`, or `RED` (always logged).
+2. **If no unstructured text exists** → the deterministic outcome stands and is logged as-is (`ARCHIVE` or `ALREADY_BLOCKED_RED`).
+3. **If *any* unstructured text exists** (`ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`) → **Jev always reviews it** against active working thresholds:
+   - `GREEN` → **`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**.
+   - `RED` / `AMBER` → **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required; **never** auto-approved)* or **`UPHOLD_BLOCK_RED`**.
 
 ```mermaid
 flowchart LR

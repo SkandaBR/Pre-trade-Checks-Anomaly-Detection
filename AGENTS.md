@@ -19,10 +19,11 @@ description: Project guardrails for WealthManagementDivision pre-trade Jev shado
 - Load `LLM_BASE_URL`, `LLM_MODEL_NAME`, and `OPENROUTER_API_KEY` silently from `.env` via `_load_dotenv()`; default `app.py` to OpenRouter when a key is present and fall back to `mock` when absent.
 - Keep `.env.example` strictly to the 3-line template (`LLM_BASE_URL`, `LLM_MODEL_NAME`, blank `OPENROUTER_API_KEY=`).
 
-## 4. Fail-Closed Pre-Trade Control Flow
-- `GREEN` (with or without unstructured feed) -> retain silent-miss shadow audit (`ESCALATE_TO_CONTROLS` or `ARCHIVE`).
-- `RED` (no unstructured feed at all) -> short-circuit as `ALREADY_BLOCKED_RED`.
-- `RED` / `AMBER` (whenever **any** unstructured field is non-empty: `ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`) -> reconsider via Jev against active working thresholds: route substantiated evidence to `ROUTE_CHALLENGE_TO_CONTROLS` (human sign-off required; **never** auto-approve), uphold weak/unsubstantiated notes as `UPHOLD_BLOCK_RED`.
+## 4. Uniform Fail-Closed Pre-Trade Audit Rule
+- Every order—**`GREEN`**, **`AMBER`**, or **`RED`**—follows one uniform 3-step audit rule (no special exceptions):
+  1. Deterministic rules run first and record `GREEN`, `AMBER`, or `RED`.
+  2. If **no** unstructured text exists (`ips_summary`, `product_memo`, `advisor_note`, `investor_challenge_note` all empty), the deterministic outcome stands and is logged as-is (e.g., `ARCHIVE` / `ALREADY_BLOCKED_RED`).
+  3. If **any** unstructured text exists, **Jev always reviews it** against active working thresholds (`ESCALATE_TO_CONTROLS` / `ARCHIVE` for `GREEN`; `ROUTE_CHALLENGE_TO_CONTROLS` for human sign-off or `UPHOLD_BLOCK_RED` for `RED`/`AMBER`). Never auto-approve an override.
 
 ## 5. Git & Secret Safety
 - Never commit `.env`, `.agents/`, or `.claude/`. Avoid `git add .`; stage project files explicitly.
