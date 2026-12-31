@@ -36,9 +36,7 @@ For `Choice` and `Score`, you get both a selected label/value *and* a separate `
 
 ## 3. In Practice: The Uniform 3-Step Bank Audit Rule
 
-In regulated Wealth Management Division workflows, firms face a **"double whammy"**: the **investor** challenging a block on one side, and the **auditor** looking for missed risks on the other.
-
-Instead of replacing deterministic rules or treating any traffic light as a special exception, this pipeline applies **one uniform fail-closed rule** across **`GREEN`**, **`AMBER`**, and **`RED`**:
+One rule covers both sides of the banking "double whammy" (investor disputes & auditor checks)—see [VISION](VISION) for full control details:
 
 ```mermaid
 flowchart LR
@@ -52,17 +50,11 @@ flowchart LR
     Jev --> Human["Fail-Closed Action\n(Controls Review / Uphold / Archive)"]
 ```
 
-1. **Step 1 — Deterministic rules run first** and record `GREEN`, `AMBER`, or `RED` (always logged).
-2. **Step 2 — If no unstructured text exists** (`ips_summary`, `product_memo`, `advisor_note`, `investor_challenge_note` all empty), the deterministic outcome stands and is logged as-is.
-3. **Step 3 — If *any* unstructured text exists**, **Jev always reviews it** against active working thresholds (`miss_prob_cutoff`, `severity_cutoff`) and emits one of the strict actions below—**never auto-approving an override**:
-   - On `GREEN`: **`ESCALATE_TO_CONTROLS`** or **`ARCHIVE`**.
-   - On `RED` / `AMBER`: **`ROUTE_CHALLENGE_TO_CONTROLS`** *(human sign-off required)* or **`UPHOLD_BLOCK_RED`**.
-
 ---
 
-## 4. Concrete Example: Interpreting Jev's Structured Output
+## 4. Concrete Example (`CASE-002`)
 
-On `CASE-002` (Global Equity Growth Fund — CRM shows `7y >= 5y` so `SUIT-01` returned `GREEN`, while the advisor note mentions a 14-month withdrawal):
+See [ILLUSTRATION](ILLUSTRATION) for full Scenarios A/B/C. On `CASE-002` (CRM `7y >= 5y` → `GREEN`, advisor note says 14-month withdrawal):
 
 ```json
 {
@@ -77,9 +69,7 @@ On `CASE-002` (Global Equity Growth Fund — CRM shows `7y >= 5y` so `SUIT-01` r
 }
 ```
 
-* **`Noul` (`0.85 >= 0.25`)**: Strong signal that unstructured text contradicts the `GREEN` outcome.
-* **`Choice` (`Suitability` / `Stale_Client_Attribute`)**: Routes directly to the right team with a fixed enum label—no regex or text parsing.
-* **`Score` (`0.80 >= 0.60`)**: Places the case near the top of the Controls queue for human review.
+* **`Noul` `0.85 >= 0.25`** → false `GREEN` suspected. **`Choice`** → routes straight to `Suitability` (`Stale_Client_Attribute`). **`Score` `0.80`** → `2 (High)` urgency.
 
 ---
 

@@ -5,11 +5,7 @@ Build a lightweight, auditable **neuro-symbolic shadow-audit pipeline** for Weal
 
 Instead of replacing deterministic **Suitability**, **Regulatory**, and **Operations** rule packages, Jev acts as a sub-second **System-One semantic reconciliation gate** that inspects orders marked **`GREEN`** by the deterministic pre-trade engine and flags **silent misses (false `GREEN`s)**—cases where a check *should* have triggered **`RED`** or **`AMBER`** due to unstructured context (Fund Fact Sheets / KIMs, term sheets, Client Mandate (the client's agreed investment rules, horizon, risk tolerance, and restrictions), or advisor notes) contradicting structured Product Master or CRM fields.
 
-> **Flagship Example — Mutual Fund Investment Time Horizon Validation (`Suitability Package`):**
-> `client_investment_horizon_years < product_recommended_horizon_years` → **`RED`** (Hard Block: Horizon Mismatch).
-> Under the uniform 3-step audit rule, when structured data is accurate (`2 < 5`) and no unstructured text is attached, the `RED` outcome stands and is logged as-is. If **any** unstructured text exists (e.g., a 14-month withdrawal note contradicting `7 >= 5`, missing metadata `None`/`0`, or an investor dispute on `RED`), **Jev always reviews it** against active working thresholds.
-
-See [VISION.md](VISION.md) for the domain architecture and [ILLUSTRATION.md](ILLUSTRATION.md) for step-by-step horizon validation walkthroughs.
+> **Flagship Check (`SUIT-01`):** `client_investment_horizon_years < product_recommended_horizon_years` → **`RED`**. See [VISION](VISION) for domain design and [ILLUSTRATION](ILLUSTRATION) for step-by-step horizon walkthroughs.
 
 ---
 

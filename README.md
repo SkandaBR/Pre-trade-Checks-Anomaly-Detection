@@ -23,13 +23,11 @@ When structured data is clean, `SUIT-01` blocks horizon breaches reliably (e.g.,
 
 ## Neuro-Symbolic Architecture
 
-> **In plain English:** *Neuro-Symbolic* means combining **strict, exact rules ("Symbolic")** with **AI/ML pattern recognition and language reading ("Neuro")**—instead of trusting only one or the other. *"Rules give you certainty, AI gives you awareness beyond the obvious, and humans stay in charge."*
-
 | Layer | Type | What It Does | Why It's Needed |
 | :--- | :---: | :--- | :--- |
-| **Stage 1 — Deterministic Rules** (`src/deterministic_rules.py`) | **Symbolic** | Exact policy math (`SUIT-01`: `client_horizon < product_horizon → RED`). `Regulatory` and `Operations` are `GREEN` stubs marked `planned`. | Auditors require 100% deterministic, repeatable math for hard policy rules—not probabilities. |
-| **Stage 2 — CatBoost Structured ML** (`src/tabular_scorer.py`) | **Neuro (Tabular ML)** | Trained on a **70% / 30%** stratified synthetic `SUIT-01` dataset (`2,000` orders; test **ROC-AUC `0.9816`**, **Accuracy `93.33%`**, **F1 `0.9216`**). | Scores **structured enrichment fact data only**—catches explicit breaches (`CASE-001: 0.996`) and **missing metadata** (`CASE-003: 0.977`) before any text arrives, while leaving text-only stale CRM cases (`CASE-002: 0.014`) for Jev. |
-| **Stage 3 — TypeSafe Jev System-One Gate** (`src/jev_auditor.py`) | **Neuro (Semantic)** | Applies one uniform fail-closed rule to **every** outcome (`GREEN`, `AMBER`, and `RED`)—covering both sides of the banking "double whammy" (the **investor** challenging a block and the **auditor** looking for missed risks). | Reads unstructured prose (Client Mandate, fact sheets, advisor notes, challenges) into strict typed signals (`Noul`, `Choice`, `Score`). |
+| **Stage 1 — Deterministic Rules** (`src/deterministic_rules.py`) | **Symbolic** | Exact policy math (`SUIT-01`: `client_horizon < product_horizon → RED`). `Regulatory` and `Operations` are `GREEN` stubs marked `planned`. | Auditors require 100% repeatable math—not probabilities. |
+| **Stage 2 — CatBoost Structured ML** (`src/tabular_scorer.py`) | **Neuro (Tabular)** | 70/30 synthetic `SUIT-01` model (`2,000` orders; **ROC-AUC `0.9816`**, **Accuracy `93.33%`**, **F1 `0.9216`**). | Flags explicit breaches (`CASE-001: 0.996`) and **missing metadata** (`CASE-003: 0.977`) with zero text. |
+| **Stage 3 — TypeSafe Jev Gate** (`src/jev_auditor.py`) | **Neuro (Semantic)** | Uniform fail-closed review across `GREEN`, `AMBER`, and `RED` (covers investor disputes & auditor checks). | Turns unstructured text into typed signals (`Noul`, `Choice`, `Score`). |
    - **No unstructured text at all:** The deterministic outcome stands and is logged as-is (no wasted call with nothing extra to read).
    - **Any unstructured text present** (`ips_summary`, `product_memo`, `advisor_note`, or `investor_challenge_note`): **Jev always reviews it** against active working thresholds:
      - On **`GREEN`** → `ESCALATE_TO_CONTROLS` or `ARCHIVE` (catches silent false `GREEN`s).

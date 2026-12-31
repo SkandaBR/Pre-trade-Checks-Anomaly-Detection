@@ -87,7 +87,7 @@ flowchart LR
 | **`Choice`** *(challenge enum)* | `challenge_outcome` (`ChallengeOutcomeEnum`, optional) | Whenever **any** unstructured text accompanies a `RED`/`AMBER` order, classifies the reconsideration as `No_Challenge`, `Override_Supported_For_Review`, `Challenge_Insufficient_Maintain_Block`, or `Data_Correction_Required`. |
 | **`Score`** *(ordered rubric, mapped to 0/1/2)* | `severity_rank` (`0.0–1.0` → **`0 (None)` / `1 (Medium)` / `2 (High)`**) | Ranks supervisory urgency (`<0.35` = `0 None`, `0.35–0.69` = `1 Medium`, `≥0.70` = `2 High`) so Wealth Management Division Controls and Risk teams can triage high-severity false `GREEN`s and disputed blocks first. |
 
-### Why This Architecture Fits Regulated Wealth Management Division Controls
-* **Fail-Closed & Human-in-the-Loop:** Jev never approves or overrides a trade autonomously. Every outcome (`GREEN`, `AMBER`, `RED`) is audited uniformly: when no unstructured text exists, the deterministic status stands and is logged as-is; whenever **any** unstructured text exists, Jev reviews it against active working thresholds and routes any escalation or supported `RED`/`AMBER` dispute to human Controls sign-off (`ESCALATE_TO_CONTROLS` / `ROUTE_CHALLENGE_TO_CONTROLS`), upholding weak or unsubstantiated notes as `UPHOLD_BLOCK_RED`.
-* **Sub-Second & Strictly Typed:** Eliminates free-form LLM parsing fragility by emitting schema-enforced primitives (`Noul`, `Choice`, `Score`) with calibrated probabilities.
-* **Configurable Risk Appetite:** Compliance adjusts escalation cutoffs (`miss_prob_cutoff`, `severity_cutoff`) directly in configuration, producing reproducible audit snapshots aligned with Model Risk Management (MRM) expectations.
+### Why This Architecture Fits Regulated Controls
+* **Fail-Closed & Human-in-the-Loop:** Never auto-approves or overrides. Logs deterministic status as-is when no text exists; routes any escalation or supported `RED`/`AMBER` dispute to human sign-off (`UPHOLD_BLOCK_RED` when weak).
+* **Sub-Second & Strictly Typed:** Schema-enforced primitives (`Noul`, `Choice`, `Score`) eliminate fragile free-form text parsing.
+* **Configurable Risk Appetite:** Tune `miss_prob_cutoff` and `severity_cutoff` in config without changing prompts or retraining.
