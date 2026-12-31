@@ -7,7 +7,7 @@ Instead of replacing deterministic **Suitability**, **Regulatory**, and **Operat
 
 > **Flagship Example — Mutual Fund Investment Time Horizon Validation (`Suitability Package`):**
 > `client_investment_horizon_years < product_recommended_horizon_years` → **`RED`** (Hard Block: Horizon Mismatch).
-> When structured data is accurate (e.g., `2 < 5`), the deterministic engine blocks the order cleanly and Jev is not needed. When CRM is stale (`7 >= 5` despite a 14-month withdrawal note) or Product Master metadata is missing (`None`/`0`), the engine emits a **false `GREEN`**—which Jev catches and escalates to Controls.
+> Under the uniform 3-step audit rule, when structured data is accurate (`2 < 5`) and no unstructured text is attached, the `RED` outcome stands and is logged as-is. If **any** unstructured text exists (e.g., a 14-month withdrawal note contradicting `7 >= 5`, missing metadata `None`/`0`, or an investor dispute on `RED`), **Jev always reviews it** against active working thresholds.
 
 See [VISION.md](VISION.md) for the domain architecture and [ILLUSTRATION.md](ILLUSTRATION.md) for step-by-step horizon validation walkthroughs.
 
@@ -27,29 +27,31 @@ See [VISION.md](VISION.md) for the domain architecture and [ILLUSTRATION.md](ILL
         │  • Operations:  [PLANNED] stubbed as GREEN              │
         └────────────────────────────┬────────────────────────────┘
                                      │
-              ┌──────────────────────┼──────────────────────────────┐
-              ▼                      ▼                              ▼
-    [RED: NO feed]       [RED/AMBER: ANY feed]       [GREEN: with/without feed]
-    ALREADY_BLOCKED_RED   Jev Reconsideration Gate    STP Execution +
-    (Short-Circuit)       (any non-empty text field)  Shadow-Audit Copy
-                                 │                                  │
-                     ┌───────────┴───────────┐                      ▼
-                     ▼                       ▼      ┌────────────────────────────────┐
-    ROUTE_CHALLENGE_TO_CONTROLS   UPHOLD_BLOCK_RED  │ Stage 2: Jev System-One Gate   │
-    (Human Sign-Off Req.;         (Weak Pushback)   │ • Noul:   silent_miss_suspected│
-     NEVER Auto-Approved)                           │ • Choice: missed_package       │
-                                                    │ • Choice: probable_miss_reason │
-                                                    │ • Score:  severity_rank        │
-                                                    └───────────────┬────────────────┘
-                                                                    │
-                                                    ┌───────────────┴────────────────┐
-                                                    ▼                                ▼
-                                     [P(miss) < 0.25 & Score < 0.60]  [P(miss) >= 0.25 OR Score >= 0.60]
-                                                    │                                │
-                                                    ▼                                ▼
-                                             Action: ARCHIVE              Action: ESCALATE_TO_CONTROLS
-                                             (Verified GREEN)             • Attach Package + Root-Cause Brief
-                                                                          • Log Threshold & Audit Snapshot
+              ┌──────────────────────────────────────────────────────┐
+              ▼                                                      │
+     Outcome Recorded: GREEN / AMBER / RED                           │
+              │                                                      │
+              ▼                                                      │
+     Step 2: Any unstructured text present?                          │
+     (ips_summary | product_memo | advisor_note | challenge_note)    │
+              │                                                      │
+    ┌─────────┴──────────────────────┐                               │
+    ▼ No (all fields empty)          ▼ Yes (any non-empty field)     │
+Log Deterministic Outcome As-Is  Step 3: TypeSafe Jev Gate           │
+(ARCHIVE / ALREADY_BLOCKED_RED)  • Noul:   silent_miss_suspected     │
+                                 • Choice: missed_package            │
+                                 • Choice: probable_miss_reason      │
+                                 • Choice: challenge_outcome (R/A)   │
+                                 • Score:  severity_rank             │
+                                     │                               │
+                 ┌───────────────────┴───────────────────┐           │
+                 ▼                                       ▼           │
+          [On GREEN]                              [On RED / AMBER]   │
+   • Low risk -> ARCHIVE                   • Substantiated / Data Fix│
+   • False GREEN -> ESCALATE_TO_CONTROLS     -> ROUTE_CHALLENGE_TO_  │
+                                                CONTROLS (Human Req.)│
+                                           • Weak / Unsubstantiated  │
+                                             -> UPHOLD_BLOCK_RED     │
 ```
 
 ### Design Principles (WealthManagementDivision Controls & MRM Alignment)

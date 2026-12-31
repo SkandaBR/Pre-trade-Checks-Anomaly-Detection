@@ -32,7 +32,7 @@ Rule: client_investment_horizon_years < product_recommended_horizon_years
 
 ## Scenario A — Normal Deterministic `RED` Trigger (Working as Intended)
 
-When both Product Master and CRM fields are populated and current, the deterministic rule engine stops the breach cleanly before execution. **Jev is not invoked.**
+When both Product Master and CRM fields are populated and current—and **no unstructured text is attached**—the deterministic rule engine stops the breach cleanly before execution and `RED` is logged as-is (`ALREADY_BLOCKED_RED`). *(If **any** unstructured text is attached, Jev reviews it under the uniform 3-step audit rule.)*
 
 ### Flow Diagram
 
@@ -51,7 +51,8 @@ When both Product Master and CRM fields are populated and current, the determini
                             ▼
               [RED: Hard Block — Horizon Mismatch]
               • Order blocked prior to OMS routing
-              • Jev shadow audit NOT required
+              • No unstructured text -> logged as-is (ALREADY_BLOCKED_RED)
+              • If any unstructured text exists -> Jev reviews it uniformly
 ```
 
 ### Structured Input & Outcome Payload
